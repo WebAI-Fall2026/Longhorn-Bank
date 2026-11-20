@@ -1,0 +1,57 @@
+@* List view: shows every row of the Transactions table *@
+@model IEnumerable<LonghornBank.Models.Transaction>
+
+@{
+    ViewData["Title"] = "Transactions";
+}
+
+<h1>Transactions</h1>
+
+<p>The two transactions of each transfer share a Transfer ID.</p>
+<p><strong>Total records: @Model.Count()</strong></p>
+
+@* table-responsive lets the table scroll sideways on phones instead of breaking the page *@
+<div class="table-responsive">
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Transaction ID</th>
+                <th>Account Number</th>
+                <th>Date</th>
+                <th>Type</th>
+                <th>Amount</th>
+                <th>Status</th>
+                <th>Description</th>
+                <th>Comments</th>
+                <th>Transfer ID</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Any())
+            {
+                foreach (var item in Model)
+                {
+                <tr>
+                    <td>@Html.DisplayFor(modelItem => item.TransactionID)</td>
+                    <td>@item.Account.AccountNumber</td>
+                    <td>@Html.DisplayFor(modelItem => item.TransactionDate)</td>
+                    <td>@Html.DisplayFor(modelItem => item.TransactionType)</td>
+                    <td>@Html.DisplayFor(modelItem => item.Amount)</td>
+                    <td>@Html.DisplayFor(modelItem => item.Status)</td>
+                    <td>@Html.DisplayFor(modelItem => item.Description)</td>
+                    <td>@Html.DisplayFor(modelItem => item.Comments)</td>
+                    <td>@Html.DisplayFor(modelItem => item.TransferID)</td>
+                </tr>
+                }
+            }
+            else
+            {
+                <tr>
+                    <td colspan="9">There are no records in this table.</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<a asp-controller="Home" asp-action="Index" class="btn btn-secondary">Back to Home</a>

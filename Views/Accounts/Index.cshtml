@@ -1,0 +1,57 @@
+@* List view: shows every row of the Accounts table *@
+@model IEnumerable<LonghornBank.Models.Account>
+
+@{
+    ViewData["Title"] = "Accounts";
+}
+
+<h1>Accounts</h1>
+
+<p>Investment accounts are accounts whose type is Investment.</p>
+<p><strong>Total records: @Model.Count()</strong></p>
+
+@* table-responsive lets the table scroll sideways on phones instead of breaking the page *@
+<div class="table-responsive">
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Account ID</th>
+                <th>Account Number</th>
+                <th>Account Name</th>
+                <th>Account Type</th>
+                <th>Balance</th>
+                <th>Active</th>
+                <th>Approval Status</th>
+                <th>Owner (Email)</th>
+                <th>Approved By (Email)</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Any())
+            {
+                foreach (var item in Model)
+                {
+                <tr>
+                    <td>@Html.DisplayFor(modelItem => item.AccountID)</td>
+                    <td>@Html.DisplayFor(modelItem => item.AccountNumber)</td>
+                    <td>@Html.DisplayFor(modelItem => item.AccountName)</td>
+                    <td>@Html.DisplayFor(modelItem => item.AccountType)</td>
+                    <td>@Html.DisplayFor(modelItem => item.Balance)</td>
+                    <td>@(item.IsActive ? "Yes" : "No")</td>
+                    <td>@Html.DisplayFor(modelItem => item.ApprovalStatus)</td>
+                    <td>@item.User.Email</td>
+                    <td>@item.ApprovedBy?.Email</td>
+                </tr>
+                }
+            }
+            else
+            {
+                <tr>
+                    <td colspan="9">There are no records in this table.</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<a asp-controller="Home" asp-action="Index" class="btn btn-secondary">Back to Home</a>

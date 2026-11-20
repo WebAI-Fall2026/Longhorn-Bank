@@ -1,0 +1,63 @@
+@* List view: shows every row of the Users table *@
+@model IEnumerable<LonghornBank.Models.AppUser>
+
+@{
+    ViewData["Title"] = "Users";
+}
+
+<h1>Users</h1>
+
+<p>Customers, employees, and admins all live in this one table (AppUser).</p>
+<p><strong>Total records: @Model.Count()</strong></p>
+
+@* table-responsive lets the table scroll sideways on phones instead of breaking the page *@
+<div class="table-responsive">
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Email</th>
+                <th>First Name</th>
+                <th>Middle Initial</th>
+                <th>Last Name</th>
+                <th>Street</th>
+                <th>City</th>
+                <th>State</th>
+                <th>Zip Code</th>
+                <th>Phone Number</th>
+                <th>Birthday</th>
+                <th>User Type</th>
+                <th>Active</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Any())
+            {
+                foreach (var item in Model)
+                {
+                <tr>
+                    <td>@Html.DisplayFor(modelItem => item.Email)</td>
+                    <td>@Html.DisplayFor(modelItem => item.FirstName)</td>
+                    <td>@Html.DisplayFor(modelItem => item.MiddleInitial)</td>
+                    <td>@Html.DisplayFor(modelItem => item.LastName)</td>
+                    <td>@Html.DisplayFor(modelItem => item.Street)</td>
+                    <td>@Html.DisplayFor(modelItem => item.City)</td>
+                    <td>@Html.DisplayFor(modelItem => item.State)</td>
+                    <td>@Html.DisplayFor(modelItem => item.ZipCode)</td>
+                    <td>@Html.DisplayFor(modelItem => item.PhoneNumber)</td>
+                    <td>@Html.DisplayFor(modelItem => item.Birthday)</td>
+                    <td>@Html.DisplayFor(modelItem => item.UserType)</td>
+                    <td>@(item.IsActive ? "Yes" : "No")</td>
+                </tr>
+                }
+            }
+            else
+            {
+                <tr>
+                    <td colspan="12">There are no records in this table.</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<a asp-controller="Home" asp-action="Index" class="btn btn-secondary">Back to Home</a>

@@ -1,0 +1,49 @@
+@* List view: shows every row of the Sale Allocations table *@
+@model IEnumerable<LonghornBank.Models.SaleAllocation>
+
+@{
+    ViewData["Title"] = "Sale Allocations";
+}
+
+<h1>Sale Allocations</h1>
+
+<p>Each row says how many shares from one purchase were sold in one sale. The supplied data has no sales, so this list is empty.</p>
+<p><strong>Total records: @Model.Count()</strong></p>
+
+@* table-responsive lets the table scroll sideways on phones instead of breaking the page *@
+<div class="table-responsive">
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Sale Allocation ID</th>
+                <th>Stock Purchase ID</th>
+                <th>Sale Transaction ID</th>
+                <th>Shares Sold</th>
+                <th>Sale Price</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Any())
+            {
+                foreach (var item in Model)
+                {
+                <tr>
+                    <td>@Html.DisplayFor(modelItem => item.SaleAllocationID)</td>
+                    <td>@Html.DisplayFor(modelItem => item.StockPurchaseID)</td>
+                    <td>@Html.DisplayFor(modelItem => item.SaleTransactionID)</td>
+                    <td>@Html.DisplayFor(modelItem => item.SharesSold)</td>
+                    <td>@Html.DisplayFor(modelItem => item.SalePrice)</td>
+                </tr>
+                }
+            }
+            else
+            {
+                <tr>
+                    <td colspan="5">There are no records in this table.</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<a asp-controller="Home" asp-action="Index" class="btn btn-secondary">Back to Home</a>

@@ -1,0 +1,43 @@
+@* List view: shows every row of the Stock Types table *@
+@model IEnumerable<LonghornBank.Models.StockType>
+
+@{
+    ViewData["Title"] = "Stock Types";
+}
+
+<h1>Stock Types</h1>
+
+<p>A table (not a fixed list) because admins can add new stock types.</p>
+<p><strong>Total records: @Model.Count()</strong></p>
+
+@* table-responsive lets the table scroll sideways on phones instead of breaking the page *@
+<div class="table-responsive">
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Stock Type ID</th>
+                <th>Type Name</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Any())
+            {
+                foreach (var item in Model)
+                {
+                <tr>
+                    <td>@Html.DisplayFor(modelItem => item.StockTypeID)</td>
+                    <td>@Html.DisplayFor(modelItem => item.TypeName)</td>
+                </tr>
+                }
+            }
+            else
+            {
+                <tr>
+                    <td colspan="2">There are no records in this table.</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<a asp-controller="Home" asp-action="Index" class="btn btn-secondary">Back to Home</a>

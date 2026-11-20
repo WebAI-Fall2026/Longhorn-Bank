@@ -1,0 +1,53 @@
+@* List view: shows every row of the Stocks table *@
+@model IEnumerable<LonghornBank.Models.Stock>
+
+@{
+    ViewData["Title"] = "Stocks";
+}
+
+<h1>Stocks</h1>
+
+<p>Current prices come from a live web service later, so that column is empty for now.</p>
+<p><strong>Total records: @Model.Count()</strong></p>
+
+@* table-responsive lets the table scroll sideways on phones instead of breaking the page *@
+<div class="table-responsive">
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Stock ID</th>
+                <th>Ticker Symbol</th>
+                <th>Stock Name</th>
+                <th>Stock Type</th>
+                <th>Current Price</th>
+                <th>Purchase Fee</th>
+                <th>Sale Fee</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Any())
+            {
+                foreach (var item in Model)
+                {
+                <tr>
+                    <td>@Html.DisplayFor(modelItem => item.StockID)</td>
+                    <td>@Html.DisplayFor(modelItem => item.TickerSymbol)</td>
+                    <td>@Html.DisplayFor(modelItem => item.StockName)</td>
+                    <td>@item.StockType.TypeName</td>
+                    <td>@Html.DisplayFor(modelItem => item.CurrentPrice)</td>
+                    <td>@Html.DisplayFor(modelItem => item.PurchaseFee)</td>
+                    <td>@Html.DisplayFor(modelItem => item.SaleFee)</td>
+                </tr>
+                }
+            }
+            else
+            {
+                <tr>
+                    <td colspan="7">There are no records in this table.</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<a asp-controller="Home" asp-action="Index" class="btn btn-secondary">Back to Home</a>

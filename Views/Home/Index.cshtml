@@ -1,8 +1,22 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@* Home page: one link to the list view of every table, plus the Seed page *@
+@{
+    ViewData["Title"] = "Home";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<h1>Longhorn Bank &amp; Trust</h1>
+<p>Group 2: seeded data lists</p>
+
+<h3>Data lists</h3>
+<div class="list-group mb-4">
+        <a asp-controller="Users" asp-action="Index" class="list-group-item list-group-item-action">Users</a>
+        <a asp-controller="Accounts" asp-action="Index" class="list-group-item list-group-item-action">Accounts</a>
+        <a asp-controller="Transactions" asp-action="Index" class="list-group-item list-group-item-action">Transactions</a>
+        <a asp-controller="Disputes" asp-action="Index" class="list-group-item list-group-item-action">Disputes</a>
+        <a asp-controller="StockTypes" asp-action="Index" class="list-group-item list-group-item-action">Stock Types</a>
+        <a asp-controller="Stocks" asp-action="Index" class="list-group-item list-group-item-action">Stocks</a>
+        <a asp-controller="StockPurchases" asp-action="Index" class="list-group-item list-group-item-action">Stock Purchases</a>
+        <a asp-controller="SaleAllocations" asp-action="Index" class="list-group-item list-group-item-action">Sale Allocations</a>
 </div>
+
+<h3>Seeding</h3>
+<a asp-controller="Seed" asp-action="Index" class="btn btn-primary">Go to the Seed page</a>
