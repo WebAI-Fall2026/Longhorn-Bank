@@ -13,6 +13,15 @@ namespace LonghornBank.Models
         Bonus
     }
 
+    // Tracks whether a transaction has been approved. A large deposit ($5,000 or more) starts as
+    // Pending until an admin approves it. Everything in the supplied seed data is already Approved.
+    public enum TransactionStatus
+    {
+        Pending,
+        Approved,
+        Rejected
+    }
+
     public class Transaction
     {
         // Also serves as the transaction number shown to users
@@ -20,17 +29,24 @@ namespace LonghornBank.Models
 
         public TransactionType TransactionType { get; set; }
 
-        // Optional (?): two transactions in the supplied data have no date, and we do not invent one
+        // Every transaction must have a date
+        [Required]
         [DataType(DataType.Date)]
         [DisplayFormat(DataFormatString = "{0:d}")]
         [Display(Name = "Date")]
-        public DateTime? TransactionDate { get; set; }
+        public DateTime TransactionDate { get; set; }
 
-        // Stored exactly as supplied (money out is negative for most rows)
+        // Stored exactly as supplied. The supplied data mixes signs (for example withdrawal #6 is +352
+        // but withdrawal #13 is -1450.30), so when we calculate balances later we decide by TYPE:
+        // a Withdraw or Fee ALWAYS reduces the balance by the amount's size (use Math.Abs), a Deposit
+        // or Bonus adds it, and a Transfer uses its sign (negative = money out, positive = money in).
         [Required]
         [Column(TypeName = "decimal(18,2)")]
         [DisplayFormat(DataFormatString = "{0:C2}")]
         public decimal Amount { get; set; }
+
+        [Display(Name = "Status")]
+        public TransactionStatus Status { get; set; }
 
         public string? Description { get; set; }
 

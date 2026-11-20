@@ -1,24 +1,15 @@
-using System.Diagnostics;
-using Microsoft.AspNetCore.Mvc;
-using LonghornBank.Models;
+﻿using Microsoft.AspNetCore.Mvc;
 
-namespace LonghornBank.Controllers;
-
-public class HomeController : Controller
+namespace LonghornBank.Controllers
 {
-    public IActionResult Index()
+    // The home page. The starter's Error() action was removed because the project now uses
+    // the class-style Error page, which the Seed controller shows when something goes wrong.
+    public class HomeController : Controller
     {
-        return View();
-    }
-
-    public IActionResult Privacy()
-    {
-        return View();
-    }
-
-    [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-    public IActionResult Error()
-    {
-        return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+        // Shows the home page (Views/Home/Index.cshtml)
+        public IActionResult Index()
+        {
+            return View();
+        }
     }
 }

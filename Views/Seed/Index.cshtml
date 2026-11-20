@@ -1,0 +1,24 @@
+@* The seeding page. Press the buttons IN ORDER, one time each: later steps need the data from earlier steps. *@
+
+<h2>Press these buttons, in order, to seed the database!</h2>
+
+<p>
+    Each step needs the data from the steps before it, so go from 1 to 8.
+    It is safe to press a button twice: the seeds skip anything that is already in the database.
+    Seeding the people can take a minute because every password is securely hashed.
+</p>
+
+<p>
+    <a asp-action="SeedRoles" asp-controller="Seed" class="btn btn-primary">1. Seed Roles</a>
+    <a asp-action="SeedPeople" asp-controller="Seed" class="btn btn-primary">2. Seed People</a>
+</p>
+<p>
+    <a asp-action="SeedStockTypes" asp-controller="Seed" class="btn btn-info">3. Seed Stock Types</a>
+    <a asp-action="SeedStocks" asp-controller="Seed" class="btn btn-info">4. Seed Stocks</a>
+</p>
+<p>
+    <a asp-action="SeedAccounts" asp-controller="Seed" class="btn btn-success">5. Seed Accounts</a>
+    <a asp-action="SeedTransactions" asp-controller="Seed" class="btn btn-success">6. Seed Transactions</a>
+    <a asp-action="SeedDisputes" asp-controller="Seed" class="btn btn-success">7. Seed Disputes</a>
+    <a asp-action="SeedStockPurchases" asp-controller="Seed" class="btn btn-success">8. Seed Stock Purchases</a>
+</p>

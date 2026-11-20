@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace LonghornBank.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261120174721_Setup")]
+    [Migration("20261120182918_Setup")]
     partial class Setup
     {
         /// <inheritdoc />
@@ -368,7 +368,10 @@ namespace LonghornBank.Migrations
                     b.Property<string>("Description")
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<DateTime?>("TransactionDate")
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("TransactionDate")
                         .HasColumnType("datetime2");
 
                     b.Property<int>("TransactionType")
