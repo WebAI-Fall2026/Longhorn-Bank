@@ -1,0 +1,89 @@
+@model LonghornBank.Models.TransferViewModel
+
+@{
+    ViewData["Title"] = "Confirm Transfer";
+}
+
+<h1>Confirm Transfer</h1>
+
+<p>Please review your transfer before confirming.</p>
+
+@* Display the transfer information *@
+<table class="table table-bordered">
+
+    <tr>
+        <th>From Account</th>
+
+        <td>
+            @ViewBag.FromAccountName
+            (@ViewBag.FromAccountNumber)
+        </td>
+    </tr>
+
+    <tr>
+        <th>To Account</th>
+
+        <td>
+            @ViewBag.ToAccountName
+            (@ViewBag.ToAccountNumber)
+        </td>
+    </tr>
+
+    <tr>
+        <th>Transfer Amount</th>
+        <td>@ViewBag.TransferAmount.ToString("C2")</td>
+    </tr>
+
+    <tr>
+        <th>Service Fee</th>
+        <td>@ViewBag.Fee.ToString("C2")</td>
+    </tr>
+
+    <tr>
+        <th>Total Deduction</th>
+        <td>@ViewBag.TotalDeduction.ToString("C2")</td>
+    </tr>
+
+    <tr>
+        <th>Transaction Date</th>
+        <td>@Model.TransactionDate.ToShortDateString()</td>
+    </tr>
+
+    <tr>
+        <th>From Account New Balance</th>
+        <td>@ViewBag.FromNewBalance.ToString("C2")</td>
+    </tr>
+
+    <tr>
+        <th>To Account New Balance</th>
+        <td>@ViewBag.ToNewBalance.ToString("C2")</td>
+    </tr>
+
+</table>
+
+@* Submit the confirmed transfer to the controller *@
+<form asp-action="ConfirmTransfer" method="post">
+
+    @* Hidden fields preserve the original form information *@
+    <input asp-for="FromAccountID" type="hidden" />
+    <input asp-for="ToAccountID" type="hidden" />
+    <input asp-for="Amount" type="hidden" />
+    <input asp-for="TransactionDate" type="hidden" />
+    <input asp-for="AdjustIRAContribution" type="hidden" />
+    <input asp-for="IncludeFee" type="hidden" />
+
+    @* Complete the transfer *@
+    <button type="submit" class="btn btn-success">
+        Confirm Transfer
+    </button>
+
+    @* Cancel without moving any money *@
+    <a asp-controller="Accounts"
+       asp-action="Index"
+       class="btn btn-secondary">
+
+        Cancel
+
+    </a>
+
+</form>

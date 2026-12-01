@@ -1,0 +1,54 @@
+@model LonghornBank.Models.Account
+
+@{
+    ViewData["Title"] = "Rename Account";
+}
+
+<h1>Rename Account</h1>
+
+<p>Account Number: @Model.AccountNumber</p>
+<p>Account Type: @Model.AccountType</p>
+
+@* Send the new account name to the POST Rename action *@
+<form asp-action="Rename"
+      asp-route-id="@Model.AccountID"
+      method="post">
+
+    @* Display validation errors *@
+    <div asp-validation-summary="ModelOnly"
+         class="text-danger">
+    </div>
+
+    @* Display a text box containing the current account name *@
+    <div class="form-group mb-3">
+
+        <label asp-for="AccountName" class="control-label">
+        </label>
+
+        <input asp-for="AccountName"
+               class="form-control" />
+
+        <span asp-validation-for="AccountName"
+              class="text-danger">
+        </span>
+
+    </div>
+
+    @* Submit the updated account name *@
+    <button type="submit" class="btn btn-primary">
+        Save Changes
+    </button>
+
+    @* Return without making changes *@
+    <a asp-action="Index" class="btn btn-secondary">
+        Cancel
+    </a>
+
+</form>
+
+@* Include the standard MVC validation scripts *@
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

@@ -1,139 +1,196 @@
+
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 using LonghornBank.Models;
 using LonghornBank.DAL;
 
 namespace LonghornBank.Controllers
 {
-    // The Seed page: one button per seeding step. Each button calls one action below, which
-    // calls the matching class in the Seeding folder. Run the buttons in the order shown on the page.
+    // Only admins can access the seeding controller
+    // Customers and employees cannot seed the database
+    [Authorize(Roles = "Admin")]
     public class SeedController : Controller
     {
+        // Database connection and Identity managers
         private readonly AppDbContext _context;
         private readonly UserManager<AppUser> _userManager;
         private readonly RoleManager<IdentityRole> _roleManager;
 
-        // ASP.NET gives us these three objects automatically (dependency injection)
-        public SeedController(AppDbContext db, UserManager<AppUser> um, RoleManager<IdentityRole> rm)
+        // Constructor: dependency injection
+        public SeedController(
+            AppDbContext db,
+            UserManager<AppUser> um,
+            RoleManager<IdentityRole> rm)
         {
             _context = db;
             _userManager = um;
             _roleManager = rm;
         }
 
-        // Shows the page with the seeding buttons
+        // Display the page containing the seeding buttons
         public IActionResult Index()
         {
             return View();
         }
 
-        // Step 1: the three Identity roles
+        // ==========================================
+        // STEP 1: SEED IDENTITY ROLES
+        // ==========================================
+
         public async Task<IActionResult> SeedRoles()
         {
-            return await RunSeed(async () => await Seeding.SeedRoles.AddAllRoles(_roleManager));
+            return await RunSeed(async () =>
+                await Seeding.SeedRoles.AddAllRoles(_roleManager));
         }
 
-        // Step 2: all 73 users (customers and employees). Needs the roles from step 1.
+        // ==========================================
+        // STEP 2: SEED USERS
+        // ==========================================
+
+        // Requires the roles from Step 1
         public async Task<IActionResult> SeedPeople()
         {
-            return await RunSeed(async () => await Seeding.SeedUsers.SeedAllUsers(_userManager, _context));
+            return await RunSeed(async () =>
+                await Seeding.SeedUsers.SeedAllUsers(
+                    _userManager, _context));
         }
 
-        // Step 3: the 5 stock types
+        // ==========================================
+        // STEP 3: SEED STOCK TYPES
+        // ==========================================
+
         public async Task<IActionResult> SeedStockTypes()
         {
             return await RunSeed(() =>
             {
-                Seeding.SeedStockTypes.SeedAllStockTypes(_context);
+                Seeding.SeedStockTypes
+                    .SeedAllStockTypes(_context);
+
                 return Task.CompletedTask;
             });
         }
 
-        // Step 4: the 21 stocks. Needs the stock types from step 3.
+        // ==========================================
+        // STEP 4: SEED STOCKS
+        // ==========================================
+
+        // Requires the stock types from Step 3
         public async Task<IActionResult> SeedStocks()
         {
             return await RunSeed(() =>
             {
-                Seeding.SeedStocks.SeedAllStocks(_context);
+                Seeding.SeedStocks
+                    .SeedAllStocks(_context);
+
                 return Task.CompletedTask;
             });
         }
 
-        // Step 5: the 28 accounts. Needs the users from step 2.
+        // ==========================================
+        // STEP 5: SEED BANK ACCOUNTS
+        // ==========================================
+
+        // Requires the users from Step 2
         public async Task<IActionResult> SeedAccounts()
         {
             return await RunSeed(() =>
             {
-                Seeding.SeedAccounts.SeedAllAccounts(_context);
+                Seeding.SeedAccounts
+                    .SeedAllAccounts(_context);
+
                 return Task.CompletedTask;
             });
         }
 
-        // Step 6: the 28 transactions. Needs the accounts from step 5.
+        // ==========================================
+        // STEP 6: SEED TRANSACTIONS
+        // ==========================================
+
+        // Requires the accounts from Step 5
         public async Task<IActionResult> SeedTransactions()
         {
             return await RunSeed(() =>
             {
-                Seeding.SeedTransactions.SeedAllTransactions(_context);
+                Seeding.SeedTransactions
+                    .SeedAllTransactions(_context);
+
                 return Task.CompletedTask;
             });
         }
 
-        // Step 7: the 3 disputes. Needs the transactions from step 6.
+        // ==========================================
+        // STEP 7: SEED DISPUTES
+        // ==========================================
+
+        // Requires the transactions from Step 6
         public async Task<IActionResult> SeedDisputes()
         {
             return await RunSeed(() =>
             {
-                Seeding.SeedDisputes.SeedAllDisputes(_context);
+                Seeding.SeedDisputes
+                    .SeedAllDisputes(_context);
+
                 return Task.CompletedTask;
             });
         }
 
-        // Step 8: the 8 stock purchases. Needs accounts, stocks, and transactions.
+        // ==========================================
+        // STEP 8: SEED STOCK PURCHASES
+        // ==========================================
+
+        // Requires accounts, stocks, and transactions
         public async Task<IActionResult> SeedStockPurchases()
         {
             return await RunSeed(() =>
             {
-                Seeding.SeedStockPurchases.SeedAllStockPurchases(_context);
+                Seeding.SeedStockPurchases
+                    .SeedAllStockPurchases(_context);
+
                 return Task.CompletedTask;
             });
         }
 
-        // Shared helper so every step handles errors the same way (instead of repeating the same
-        // try/catch eight times). It runs the seeding step it is given:
-        //   - if it works, show the Confirm page
-        //   - if it fails, collect the error messages and show the Error page
-        private async Task<IActionResult> RunSeed(Func<Task> seedStep)
+        // ==========================================
+        // SHARED SEEDING HELPER METHOD
+        // ==========================================
+
+        // Runs a seeding step and handles any errors
+        private async Task<IActionResult> RunSeed(
+            Func<Task> seedStep)
         {
             try
             {
+                // Execute the selected seeding step
                 await seedStep();
             }
             catch (Exception ex)
             {
-                //add the error messages to a list of strings
+                // Create a list to store error messages
                 List<String> errorList = new List<String>();
 
-                //Add the outer message
+                // Add the main error message
                 errorList.Add(ex.Message);
 
+                // Check for additional error messages
                 if (ex.InnerException != null)
                 {
-                    //Add the message from the inner exception
-                    errorList.Add(ex.InnerException.Message);
+                    errorList.Add(
+                        ex.InnerException.Message);
 
-                    //Add additional inner exception messages, if there are any
                     if (ex.InnerException.InnerException != null)
                     {
-                        errorList.Add(ex.InnerException.InnerException.Message);
+                        errorList.Add(
+                            ex.InnerException.InnerException.Message);
                     }
                 }
 
+                // Display the error page
                 return View("Error", errorList);
             }
 
-            //this is the happy path - seeding worked!
+            // Display confirmation if seeding succeeds
             return View("Confirm");
         }
     }

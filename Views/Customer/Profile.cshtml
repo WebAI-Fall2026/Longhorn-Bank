@@ -1,0 +1,66 @@
+@model LonghornBank.Models.AppUser
+
+@{
+    ViewData["Title"] = "My Profile";
+}
+
+<h1>My Profile</h1>
+
+@* Display success messages after profile changes *@
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success">
+        @TempData["SuccessMessage"]
+    </div>
+}
+
+@* Display customer information without displaying passwords *@
+<dl class="row">
+
+    <dt class="col-sm-3">First Name</dt>
+    <dd class="col-sm-9">@Model.FirstName</dd>
+
+    <dt class="col-sm-3">Middle Initial</dt>
+    <dd class="col-sm-9">@Model.MiddleInitial</dd>
+
+    <dt class="col-sm-3">Last Name</dt>
+    <dd class="col-sm-9">@Model.LastName</dd>
+
+    <dt class="col-sm-3">Street</dt>
+    <dd class="col-sm-9">@Model.Street</dd>
+
+    <dt class="col-sm-3">City</dt>
+    <dd class="col-sm-9">@Model.City</dd>
+
+    <dt class="col-sm-3">State</dt>
+    <dd class="col-sm-9">@Model.State</dd>
+
+    <dt class="col-sm-3">Zip Code</dt>
+    <dd class="col-sm-9">@Model.ZipCode</dd>
+
+    <dt class="col-sm-3">Phone Number</dt>
+    <dd class="col-sm-9">@Model.PhoneNumber</dd>
+
+    <dt class="col-sm-3">Email</dt>
+    <dd class="col-sm-9">@Model.Email</dd>
+
+    <dt class="col-sm-3">Birthday</dt>
+    <dd class="col-sm-9">
+        @Html.DisplayFor(model => model.Birthday)
+    </dd>
+
+</dl>
+
+@* Links to profile management actions *@
+<a asp-action="EditProfile" class="btn btn-primary">
+    Edit Profile
+</a>
+
+<a asp-action="ChangePassword" class="btn btn-secondary">
+    Change Password
+</a>
+
+<a asp-controller="Accounts" asp-action="Index"
+   class="btn btn-secondary">
+    Back to Accounts
+</a>

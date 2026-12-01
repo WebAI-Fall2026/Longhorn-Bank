@@ -1,31 +1,41 @@
+
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authorization;
 
 using LonghornBank.DAL;
 using LonghornBank.Models;
 
 namespace LonghornBank.Controllers
 {
-    // Shows the list of stock types (the "List" view for this entity)
+    // Only admins can currently access stock types
+    [Authorize(Roles = "Admin")]
     public class StockTypesController : Controller
     {
-        // _context is our connection to the database; ASP.NET gives it to us automatically
+        // Database connection
         private readonly AppDbContext _context;
 
+        // Constructor: dependency injection
         public StockTypesController(AppDbContext context)
         {
             _context = context;
         }
 
-        // GET: /StockTypes
+        // ==========================================
+        // DISPLAY ALL STOCK TYPES
+        // ==========================================
+
+        // GET: /StockTypes/Index
+        [HttpGet]
         public IActionResult Index()
         {
-            // Get every row from the table. Include(...) also loads the related rows we show in the list
-            // (for example the account's owner). OrderBy keeps the list in a predictable order.
+            // Retrieve all stock types from the database
+            // Sort the stock types by StockTypeID
             List<StockType> stockTypes = _context.StockTypes
                 .OrderBy(t => t.StockTypeID)
                 .ToList();
 
+            // Send the list of stock types to the view
             return View(stockTypes);
         }
     }

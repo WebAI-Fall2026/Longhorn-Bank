@@ -1,0 +1,106 @@
+@model LonghornBank.Models.TransactionViewModel
+
+@{
+    ViewData["Title"] = "Withdraw Money";
+}
+
+<h1>Withdraw Money</h1>
+
+<p>Select an account and enter your withdrawal information.</p>
+
+@* Explain withdrawal and IRA fee requirements *@
+<div class="alert alert-info">
+    <p>
+        Withdrawals cannot exceed your available balance.
+    </p>
+
+    <p>
+        Unqualified IRA withdrawals have a maximum
+        withdrawal amount of $3,000 and a $30 fee.
+    </p>
+</div>
+
+@* Submit the withdrawal to the Transactions controller *@
+<form asp-action="Withdraw" method="post">
+
+    @* Display validation errors *@
+    <div asp-validation-summary="All"
+         class="text-danger"></div>
+
+    @* Select the bank account *@
+    <div class="mb-3">
+        <label asp-for="AccountID"></label>
+
+        <select asp-for="AccountID"
+                asp-items="ViewBag.AllAccounts"
+                class="form-control">
+
+            <option value="">Select an Account</option>
+
+        </select>
+    </div>
+
+    @* Enter the withdrawal amount *@
+    <div class="mb-3">
+        <label asp-for="Amount"></label>
+
+        <input asp-for="Amount"
+               type="number"
+               min="0.01"
+               step="0.01"
+               class="form-control" />
+    </div>
+
+    @* Enter the transaction date *@
+    <div class="mb-3">
+        <label asp-for="TransactionDate"></label>
+
+        <input asp-for="TransactionDate"
+               class="form-control" />
+    </div>
+
+    @* Enter an optional description *@
+    <div class="mb-3">
+        <label asp-for="Description"></label>
+
+        <input asp-for="Description"
+               class="form-control" />
+    </div>
+
+    @* Let customers choose how an IRA fee is charged *@
+    <div class="form-check mb-3">
+
+        <input asp-for="IncludeFee"
+               class="form-check-input" />
+
+        <label asp-for="IncludeFee"
+               class="form-check-label">
+            Include the $30 IRA fee in the amount entered.
+        </label>
+
+    </div>
+
+    <p class="text-muted">
+        If unchecked, any applicable IRA fee will be
+        added to the withdrawal amount.
+    </p>
+
+    @* Submit the withdrawal *@
+    <button type="submit" class="btn btn-primary">
+        Withdraw Money
+    </button>
+
+    @* Cancel and return to My Accounts *@
+    <a asp-controller="Accounts"
+       asp-action="Index"
+       class="btn btn-secondary">
+        Cancel
+    </a>
+
+</form>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

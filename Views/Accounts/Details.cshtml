@@ -1,0 +1,179 @@
+
+@model LonghornBank.Models.Account
+
+@{
+    ViewData["Title"] = "Account Details";
+
+    // Calculate deposits that are waiting for approval
+    decimal pendingDeposits = Model.Transactions
+        .Where(t =>
+            t.TransactionType == LonghornBank.Models.TransactionType.Deposit
+            && t.Status == LonghornBank.Models.TransactionStatus.Pending)
+        .Sum(t => t.Amount);
+}
+
+<h1>Account Details</h1>
+
+@* Display account information *@
+<table class="table table-bordered">
+
+    <tr>
+        <th>Account Name</th>
+        <td>@Model.AccountName</td>
+    </tr>
+
+    <tr>
+        <th>Account Number</th>
+        <td>@Model.AccountNumber</td>
+    </tr>
+
+    <tr>
+        <th>Account Type</th>
+        <td>@Model.AccountType</td>
+    </tr>
+
+    <tr>
+        <th>Available Balance</th>
+        <td>@Model.Balance.ToString("C2")</td>
+    </tr>
+
+    <tr>
+        <th>Pending Deposits</th>
+        <td>@pendingDeposits.ToString("C2")</td>
+    </tr>
+
+    <tr>
+        <th>Account Status</th>
+        <td>
+            @if (Model.IsActive)
+            {
+                <span>Active</span>
+            }
+            else
+            {
+                <span>Inactive</span>
+            }
+        </td>
+    </tr>
+
+    @* Display approval status for investment accounts *@
+    @if (Model.AccountType == LonghornBank.Models.AccountType.Investment)
+    {
+        <tr>
+            <th>Approval Status</th>
+            <td>@Model.ApprovalStatus</td>
+        </tr>
+    }
+
+</table>
+
+@* Only active customers can rename active accounts *@
+@if (User.IsInRole("Customer")
+    && Model.User.IsActive
+    && Model.IsActive)
+{
+    <a asp-action="Rename"
+       asp-route-id="@Model.AccountID"
+       class="btn btn-primary">
+
+        Rename Account
+
+    </a>
+}
+
+<a asp-action="Index"
+   class="btn btn-secondary">
+
+    Back to Accounts
+
+</a>
+
+<hr />
+
+<h2>Transaction History</h2>
+
+@* Search transactions belonging to this account *@
+<a asp-controller="Transactions"
+   asp-action="Index"
+   asp-route-AccountID="@Model.AccountID"
+   class="btn btn-primary mb-3">
+
+    Search Account Transactions
+
+</a>
+
+@* Display the total number of transactions *@
+<p>
+    Total Transactions: @Model.Transactions.Count
+</p>
+
+@* Display transaction history *@
+<table class="table table-striped table-bordered">
+
+    <thead>
+
+        <tr>
+            <th>Transaction Number</th>
+            <th>Date</th>
+            <th>Transaction Type</th>
+            <th>Amount</th>
+            <th>Description</th>
+            <th>Status</th>
+        </tr>
+
+    </thead>
+
+    <tbody>
+
+        @foreach (var item in Model.Transactions
+            .OrderByDescending(t => t.TransactionDate))
+        {
+            <tr>
+
+                @* Link to the individual transaction details page *@
+                <td>
+                    <a asp-controller="Transactions"
+                       asp-action="Details"
+                       asp-route-id="@item.TransactionID">
+
+                        @item.TransactionID
+
+                    </a>
+                </td>
+
+                <td>
+                    @item.TransactionDate.ToShortDateString()
+                </td>
+
+                <td>
+                    @item.TransactionType
+                </td>
+
+                <td>
+                    @item.Amount.ToString("C2")
+                </td>
+
+                <td>
+                    @item.Description
+                </td>
+
+                <td>
+                    @item.Status
+                </td>
+
+            </tr>
+        }
+
+    </tbody>
+
+</table>
+
+@* Display a message if the account has no transactions *@
+@if (Model.Transactions.Count == 0)
+{
+    <div class="alert alert-info">
+
+        There are no transactions for this account.
+
+    </div>
+}

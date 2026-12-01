@@ -1,0 +1,97 @@
+@model LonghornBank.Models.ApplyAccountViewModel
+
+@{
+    ViewData["Title"] = "Apply for an Account";
+}
+
+<h1>Apply for an Account</h1>
+
+<p>Select the banking product you would like to open.</p>
+
+@* Display information about the available account types *@
+<div class="alert alert-info">
+    <strong>Available Banking Products</strong>
+
+    <ul>
+        <li>Checking Account</li>
+        <li>Savings Account</li>
+        <li>Individual Retirement Account (IRA)</li>
+        <li>Investment Account</li>
+    </ul>
+
+    <p>
+        Initial deposits greater than $5,000 require
+        admin approval.
+    </p>
+
+    <p>
+        Customers may only have one IRA and one
+        investment account.
+    </p>
+
+    <p>
+        Enter $0 when applying for an investment account.
+    </p>
+</div>
+
+@* Submit the application to the POST Apply action *@
+<form asp-action="Apply" method="post">
+
+    @* Display validation errors *@
+    <div asp-validation-summary="All"
+         class="text-danger">
+    </div>
+
+    @* Account type dropdown list *@
+    <div class="mb-3">
+
+        <label asp-for="AccountType"></label>
+
+        <select asp-for="AccountType"
+                asp-items="Html.GetEnumSelectList<LonghornBank.Models.AccountType>()"
+                class="form-control">
+
+            <option value="">Select an Account Type</option>
+
+        </select>
+
+        <span asp-validation-for="AccountType"
+              class="text-danger">
+        </span>
+
+    </div>
+
+    @* Initial deposit amount *@
+    <div class="mb-3">
+
+        <label asp-for="InitialDeposit"></label>
+
+        <input asp-for="InitialDeposit"
+               type="number"
+               min="0"
+               step="0.01"
+               class="form-control" />
+
+        <span asp-validation-for="InitialDeposit"
+              class="text-danger">
+        </span>
+
+    </div>
+
+    @* Submit the application *@
+    <button type="submit" class="btn btn-primary">
+        Submit Application
+    </button>
+
+    @* Return to the account dashboard *@
+    <a asp-action="Index" class="btn btn-secondary">
+        Cancel
+    </a>
+
+</form>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

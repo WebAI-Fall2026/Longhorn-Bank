@@ -1,0 +1,128 @@
+
+@model LonghornBank.Models.Transaction
+
+@{
+    ViewData["Title"] = "Transaction Details";
+}
+
+<h1>Transaction Details</h1>
+
+@* Display the transaction information *@
+<table class="table table-bordered">
+
+    <tr>
+        <th>Transaction Number</th>
+        <td>@Model.TransactionID</td>
+    </tr>
+
+    <tr>
+        <th>Transaction Type</th>
+        <td>@Model.TransactionType</td>
+    </tr>
+
+    <tr>
+        <th>Transaction Date</th>
+        <td>@Model.TransactionDate.ToShortDateString()</td>
+    </tr>
+
+    <tr>
+        <th>Amount</th>
+        <td>@Model.Amount.ToString("C2")</td>
+    </tr>
+
+    <tr>
+        <th>Description</th>
+        <td>@Model.Description</td>
+    </tr>
+
+    <tr>
+        <th>Account Name</th>
+        <td>@Model.Account.AccountName</td>
+    </tr>
+
+    <tr>
+        <th>Account Number</th>
+        <td>@Model.Account.AccountNumber</td>
+    </tr>
+
+    <tr>
+        <th>Transaction Status</th>
+        <td>@Model.Status</td>
+    </tr>
+
+    <tr>
+        <th>Comments</th>
+
+        <td>
+            @if (String.IsNullOrWhiteSpace(Model.Comments))
+            {
+                <span>No comments</span>
+            }
+            else
+            {
+                @Model.Comments
+            }
+        </td>
+
+    </tr>
+
+    @* Display the other account for transfers *@
+    @if (ViewBag.RelatedAccountNumber != null)
+    {
+        <tr>
+            <th>Related Account Name</th>
+            <td>@ViewBag.RelatedAccountName</td>
+        </tr>
+
+        <tr>
+            <th>Related Account Number</th>
+            <td>@ViewBag.RelatedAccountNumber</td>
+        </tr>
+    }
+
+</table>
+
+@* Display dispute information if applicable *@
+@if (Model.Disputes.Any())
+{
+    <h3>Dispute History</h3>
+
+    <table class="table table-bordered">
+
+        <thead>
+            <tr>
+                <th>Dispute Status</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+            @foreach (var dispute in Model.Disputes)
+            {
+                <tr>
+                    <td>@dispute.DisputeStatus</td>
+                </tr>
+            }
+
+        </tbody>
+
+    </table>
+}
+
+@* Return to transaction search *@
+<a asp-action="Index"
+   class="btn btn-secondary">
+
+    Back to Transactions
+
+</a>
+
+@* Return to the associated bank account *@
+<a asp-controller="Accounts"
+   asp-action="Details"
+   asp-route-id="@Model.AccountID"
+   class="btn btn-primary">
+
+    Back to Account
+
+</a>

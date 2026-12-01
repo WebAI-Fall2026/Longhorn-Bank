@@ -1,33 +1,44 @@
+
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authorization;
 
 using LonghornBank.DAL;
 using LonghornBank.Models;
 
 namespace LonghornBank.Controllers
 {
-    // Shows the list of disputes (the "List" view for this entity)
+    // Only admins can access the complete list of disputes
+    [Authorize(Roles = "Admin")]
     public class DisputesController : Controller
     {
-        // _context is our connection to the database; ASP.NET gives it to us automatically
+        // Database connection
         private readonly AppDbContext _context;
 
+        // Constructor: dependency injection
         public DisputesController(AppDbContext context)
         {
             _context = context;
         }
 
-        // GET: /Disputes
+        // ==========================================
+        // DISPLAY ALL DISPUTES
+        // ==========================================
+
+        // GET: /Disputes/Index
+        [HttpGet]
         public IActionResult Index()
         {
-            // Get every row from the table. Include(...) also loads the related rows we show in the list
-            // (for example the account's owner). OrderBy keeps the list in a predictable order.
+            // Retrieve all disputes from the database
+            // Include the users who submitted and
+            // resolved each dispute
             List<Dispute> disputes = _context.Disputes
                 .Include(d => d.SubmittedBy)
                 .Include(d => d.ResolvedBy)
                 .OrderBy(d => d.DisputeID)
                 .ToList();
 
+            // Send the list of disputes to the view
             return View(disputes);
         }
     }

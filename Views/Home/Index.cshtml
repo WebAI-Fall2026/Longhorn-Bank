@@ -1,22 +1,164 @@
-@* Home page: one link to the list view of every table, plus the Seed page *@
+
 @{
     ViewData["Title"] = "Home";
 }
 
 <h1>Longhorn Bank &amp; Trust</h1>
-<p>Group 2: seeded data lists</p>
 
-<h3>Data lists</h3>
-<div class="list-group mb-4">
-        <a asp-controller="Users" asp-action="Index" class="list-group-item list-group-item-action">Users</a>
-        <a asp-controller="Accounts" asp-action="Index" class="list-group-item list-group-item-action">Accounts</a>
-        <a asp-controller="Transactions" asp-action="Index" class="list-group-item list-group-item-action">Transactions</a>
-        <a asp-controller="Disputes" asp-action="Index" class="list-group-item list-group-item-action">Disputes</a>
-        <a asp-controller="StockTypes" asp-action="Index" class="list-group-item list-group-item-action">Stock Types</a>
-        <a asp-controller="Stocks" asp-action="Index" class="list-group-item list-group-item-action">Stocks</a>
-        <a asp-controller="StockPurchases" asp-action="Index" class="list-group-item list-group-item-action">Stock Purchases</a>
-        <a asp-controller="SaleAllocations" asp-action="Index" class="list-group-item list-group-item-action">Sale Allocations</a>
-</div>
+@* Display the public home page for visitors *@
+@if (User.Identity?.IsAuthenticated != true)
+{
+    <div class="mt-4">
 
-<h3>Seeding</h3>
-<a asp-controller="Seed" asp-action="Index" class="btn btn-primary">Go to the Seed page</a>
+        <h2>Welcome to Longhorn Bank &amp; Trust</h2>
+
+        <p>
+            Manage your bank accounts, transfer money,
+            and view your transactions online.
+        </p>
+
+        @* Existing customers can log in *@
+        <a asp-area="Identity"
+           asp-page="/Account/Login"
+           class="btn btn-primary">
+
+            Login
+
+        </a>
+
+        @* New customers can register *@
+        <a asp-controller="Customer"
+           asp-action="Register"
+           class="btn btn-outline-primary">
+
+            Register
+
+        </a>
+
+    </div>
+}
+
+@* Display customer navigation *@
+else if (User.IsInRole("Customer"))
+{
+    <h2>Customer Dashboard</h2>
+
+    <p>Welcome to Longhorn Bank &amp; Trust.</p>
+
+    <a asp-controller="Accounts"
+       asp-action="Index"
+       class="btn btn-primary">
+
+        My Accounts
+
+    </a>
+
+    <a asp-controller="Customer"
+       asp-action="Profile"
+       class="btn btn-secondary">
+
+        My Profile
+
+    </a>
+}
+
+@* Display employee navigation *@
+else if (User.IsInRole("Employee"))
+{
+    <h2>Employee Dashboard</h2>
+
+    <p>Manage customer banking information.</p>
+
+    <div class="list-group mb-4">
+
+        <a asp-controller="Users"
+           asp-action="Index"
+           class="list-group-item list-group-item-action">
+            Customers
+        </a>
+
+        <a asp-controller="Accounts"
+           asp-action="Index"
+           class="list-group-item list-group-item-action">
+            Bank Accounts
+        </a>
+
+        <a asp-controller="Transactions"
+           asp-action="Index"
+           class="list-group-item list-group-item-action">
+            Transactions
+        </a>
+
+    </div>
+}
+
+@* Display admin navigation *@
+else if (User.IsInRole("Admin"))
+{
+    <h2>Admin Dashboard</h2>
+
+    <p>Manage Longhorn Bank operations.</p>
+
+    <div class="list-group mb-4">
+
+        <a asp-controller="Users"
+           asp-action="Index"
+           class="list-group-item list-group-item-action">
+            Users
+        </a>
+
+        <a asp-controller="Accounts"
+           asp-action="Index"
+           class="list-group-item list-group-item-action">
+            Bank Accounts
+        </a>
+
+        <a asp-controller="Transactions"
+           asp-action="Index"
+           class="list-group-item list-group-item-action">
+            Transactions
+        </a>
+
+        <a asp-controller="Disputes"
+           asp-action="Index"
+           class="list-group-item list-group-item-action">
+            Disputes
+        </a>
+
+        <a asp-controller="StockTypes"
+           asp-action="Index"
+           class="list-group-item list-group-item-action">
+            Stock Types
+        </a>
+
+        <a asp-controller="Stocks"
+           asp-action="Index"
+           class="list-group-item list-group-item-action">
+            Stocks
+        </a>
+
+        <a asp-controller="StockPurchases"
+           asp-action="Index"
+           class="list-group-item list-group-item-action">
+            Stock Purchases
+        </a>
+
+        <a asp-controller="SaleAllocations"
+           asp-action="Index"
+           class="list-group-item list-group-item-action">
+            Sale Allocations
+        </a>
+
+    </div>
+
+    @* Only admins can see the database seeding link *@
+    <h3>Database Administration</h3>
+
+    <a asp-controller="Seed"
+       asp-action="Index"
+       class="btn btn-secondary">
+
+        Go to Seed Page
+
+    </a>
+}

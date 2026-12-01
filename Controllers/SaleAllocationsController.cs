@@ -1,31 +1,42 @@
+
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authorization;
 
 using LonghornBank.DAL;
 using LonghornBank.Models;
 
 namespace LonghornBank.Controllers
 {
-    // Shows the list of sale allocations (the "List" view for this entity)
+    // Only admins can currently access all sale allocations
+    [Authorize(Roles = "Admin")]
     public class SaleAllocationsController : Controller
     {
-        // _context is our connection to the database; ASP.NET gives it to us automatically
+        // Database connection
         private readonly AppDbContext _context;
 
+        // Constructor: dependency injection
         public SaleAllocationsController(AppDbContext context)
         {
             _context = context;
         }
 
-        // GET: /SaleAllocations
+        // ==========================================
+        // DISPLAY ALL SALE ALLOCATIONS
+        // ==========================================
+
+        // GET: /SaleAllocations/Index
+        [HttpGet]
         public IActionResult Index()
         {
-            // Get every row from the table. Include(...) also loads the related rows we show in the list
-            // (for example the account's owner). OrderBy keeps the list in a predictable order.
-            List<SaleAllocation> saleAllocations = _context.SaleAllocations
+            // Retrieve all sale allocations from the database
+            // Sort the allocations by SaleAllocationID
+            List<SaleAllocation> saleAllocations =
+                _context.SaleAllocations
                 .OrderBy(a => a.SaleAllocationID)
                 .ToList();
 
+            // Send the list of sale allocations to the view
             return View(saleAllocations);
         }
     }

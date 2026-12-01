@@ -1,14 +1,35 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace LonghornBank.Controllers
 {
-    // The home page. The starter's Error() action was removed because the project now uses
-    // the class-style Error page, which the Seed controller shows when something goes wrong.
     public class HomeController : Controller
     {
-        // Shows the home page (Views/Home/Index.cshtml)
+        // ==========================================
+        // DISPLAY THE HOME PAGE
+        // ==========================================
+
+        // Allow visitors to access the home page
+        [AllowAnonymous]
+        [HttpGet]
         public IActionResult Index()
         {
+            // Check whether the user is logged in
+            if (User.Identity?.IsAuthenticated == true)
+            {
+                // Redirect customers to their bank accounts
+                if (User.IsInRole("Customer"))
+                {
+                    return RedirectToAction("Index", "Accounts");
+                }
+
+                // Employees and admins will remain on
+                // the home page until their dashboards
+                // are implemented by the group
+            }
+
+            // Display the home page
             return View();
         }
     }

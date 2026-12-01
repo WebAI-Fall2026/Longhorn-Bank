@@ -1,33 +1,44 @@
+
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authorization;
 
 using LonghornBank.DAL;
 using LonghornBank.Models;
 
 namespace LonghornBank.Controllers
 {
-    // Shows the list of stock purchases (the "List" view for this entity)
+    // Only admins can currently access all stock purchases
+    [Authorize(Roles = "Admin")]
     public class StockPurchasesController : Controller
     {
-        // _context is our connection to the database; ASP.NET gives it to us automatically
+        // Database connection
         private readonly AppDbContext _context;
 
+        // Constructor: dependency injection
         public StockPurchasesController(AppDbContext context)
         {
             _context = context;
         }
 
-        // GET: /StockPurchases
+        // ==========================================
+        // DISPLAY ALL STOCK PURCHASES
+        // ==========================================
+
+        // GET: /StockPurchases/Index
+        [HttpGet]
         public IActionResult Index()
         {
-            // Get every row from the table. Include(...) also loads the related rows we show in the list
-            // (for example the account's owner). OrderBy keeps the list in a predictable order.
+            // Retrieve all stock purchases from the database
+            // Include the related bank account and stock
+            // Sort the purchases by StockPurchaseID
             List<StockPurchase> stockPurchases = _context.StockPurchases
                 .Include(p => p.Account)
                 .Include(p => p.Stock)
                 .OrderBy(p => p.StockPurchaseID)
                 .ToList();
 
+            // Send the list of stock purchases to the view
             return View(stockPurchases);
         }
     }

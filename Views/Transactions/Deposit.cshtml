@@ -1,0 +1,96 @@
+@model LonghornBank.Models.TransactionViewModel
+
+@{
+    ViewData["Title"] = "Deposit Money";
+}
+
+<h1>Deposit Money</h1>
+
+<p>Select an account and enter your deposit information.</p>
+
+@* Explain the large deposit approval requirement *@
+<div class="alert alert-info">
+    Deposits of $5,000 or more require admin approval
+    before the money becomes available.
+</div>
+
+@* Submit the deposit to the Transactions controller *@
+<form asp-action="Deposit" method="post">
+
+    @* Display validation errors *@
+    <div asp-validation-summary="All"
+         class="text-danger"></div>
+
+    @* Select the bank account *@
+    <div class="mb-3">
+        <label asp-for="AccountID"></label>
+
+        <select asp-for="AccountID"
+                asp-items="ViewBag.AllAccounts"
+                class="form-control">
+
+            <option value="">Select an Account</option>
+
+        </select>
+    </div>
+
+    @* Enter the deposit amount *@
+    <div class="mb-3">
+        <label asp-for="Amount"></label>
+
+        <input asp-for="Amount"
+               type="number"
+               min="0.01"
+               step="0.01"
+               class="form-control" />
+    </div>
+
+    @* Enter the transaction date *@
+    <div class="mb-3">
+        <label asp-for="TransactionDate"></label>
+
+        <input asp-for="TransactionDate"
+               class="form-control" />
+    </div>
+
+    @* Enter an optional description *@
+    <div class="mb-3">
+        <label asp-for="Description"></label>
+
+        <input asp-for="Description"
+               class="form-control" />
+    </div>
+
+    @* Allow automatic adjustment for IRA contributions *@
+    <div class="form-check mb-3">
+
+        <input asp-for="AdjustIRAContribution"
+               class="form-check-input" />
+
+        <label asp-for="AdjustIRAContribution"
+               class="form-check-label">
+            Automatically reduce my IRA deposit
+            if it exceeds my remaining contribution limit.
+        </label>
+
+    </div>
+
+    @* Submit the deposit *@
+    <button type="submit" class="btn btn-success">
+        Deposit Money
+    </button>
+
+    @* Cancel and return to My Accounts *@
+    <a asp-controller="Accounts"
+       asp-action="Index"
+       class="btn btn-secondary">
+        Cancel
+    </a>
+
+</form>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

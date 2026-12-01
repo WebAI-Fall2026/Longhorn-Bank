@@ -1,0 +1,104 @@
+@model LonghornBank.Models.RegisterViewModel
+
+@{
+    ViewData["Title"] = "Register";
+}
+
+<h1>Create Customer Profile</h1>
+
+<p>Welcome to Longhorn Bank!</p>
+
+@* Submit registration information to the controller *@
+<form asp-action="Register" method="post">
+
+    <div asp-validation-summary="All"
+         class="text-danger"></div>
+
+    @* Personal information *@
+    <h3>Personal Information</h3>
+
+    <div class="mb-3">
+        <label asp-for="FirstName"></label>
+        <input asp-for="FirstName" class="form-control" />
+        <span asp-validation-for="FirstName"
+              class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="MiddleInitial"></label>
+        <input asp-for="MiddleInitial" class="form-control" />
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="LastName"></label>
+        <input asp-for="LastName" class="form-control" />
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Birthday"></label>
+        <input asp-for="Birthday" class="form-control" />
+    </div>
+
+    @* Address information *@
+    <h3>Address</h3>
+
+    <div class="mb-3">
+        <label asp-for="Street"></label>
+        <input asp-for="Street" class="form-control" />
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="City"></label>
+        <input asp-for="City" class="form-control" />
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="State"></label>
+        <input asp-for="State" class="form-control" />
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="ZipCode"></label>
+        <input asp-for="ZipCode" class="form-control" />
+    </div>
+
+    @* Contact and login information *@
+    <h3>Contact and Login Information</h3>
+
+    <div class="mb-3">
+        <label asp-for="Email"></label>
+        <input asp-for="Email" class="form-control" />
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="PhoneNumber"></label>
+        <input asp-for="PhoneNumber" class="form-control" />
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Password"></label>
+        <input asp-for="Password" class="form-control" />
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="ConfirmPassword"></label>
+        <input asp-for="ConfirmPassword" class="form-control" />
+    </div>
+
+    @* Submit or cancel registration *@
+    <button type="submit" class="btn btn-primary">
+        Create Profile
+    </button>
+
+    <a asp-controller="Home" asp-action="Index"
+       class="btn btn-secondary">
+        Cancel
+    </a>
+
+</form>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}
