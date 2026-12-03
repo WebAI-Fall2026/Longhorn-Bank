@@ -1,10 +1,10 @@
+
 @model IEnumerable<LonghornBank.Models.Account>
 
 @{
     ViewData["Title"] = "Accounts";
 }
 
-@* Display confirmation messages after successful banking operations *@
 @if (TempData["SuccessMessage"] != null)
 {
     <div class="alert alert-success">
@@ -12,7 +12,13 @@
     </div>
 }
 
-@* Display different headings depending on the user's role *@
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger">
+        @TempData["ErrorMessage"]
+    </div>
+}
+
 @if (User.IsInRole("Customer"))
 {
     <h1>My Accounts</h1>
@@ -24,54 +30,41 @@ else
     <p>View all Longhorn Bank accounts.</p>
 }
 
-@* Display the total number of accounts *@
 <p><strong>Total accounts: @Model.Count()</strong></p>
 
-@* Banking operations available to customers *@
 @if (User.IsInRole("Customer"))
 {
     <div class="mb-3">
-
-        @* Apply for a new bank account *@
         <a asp-controller="Accounts"
            asp-action="Apply"
            class="btn btn-success">
             Apply for New Account
         </a>
 
-        @* Deposit money into an account *@
         <a asp-controller="Transactions"
            asp-action="Deposit"
            class="btn btn-primary">
             Deposit
         </a>
 
-        @* Withdraw money from an account *@
         <a asp-controller="Transactions"
            asp-action="Withdraw"
            class="btn btn-primary">
             Withdraw
         </a>
 
-        @* Transfer money between accounts *@
         <a asp-controller="Transactions"
            asp-action="Transfer"
            class="btn btn-primary">
             Transfer
         </a>
-
     </div>
 }
 
-@* Display account information in a responsive table *@
 <div class="table-responsive">
     <table class="table table-striped">
-
-        @* Table column headings *@
         <thead>
             <tr>
-
-                @* Internal account ID is only shown to staff *@
                 @if (!User.IsInRole("Customer"))
                 {
                     <th>Account ID</th>
@@ -84,7 +77,6 @@ else
                 <th>Active</th>
                 <th>Approval Status</th>
 
-                @* Only employees and admins can see these columns *@
                 @if (!User.IsInRole("Customer"))
                 {
                     <th>Owner (Email)</th>
@@ -92,69 +84,50 @@ else
                 }
 
                 <th>Actions</th>
-
             </tr>
         </thead>
 
-        @* Display the account records *@
         <tbody>
-
             @if (Model.Any())
             {
-                @* Loop through each account in the model *@
                 foreach (var item in Model)
                 {
                     <tr>
-
-                        @* Display internal account ID to staff *@
                         @if (!User.IsInRole("Customer"))
                         {
                             <td>@item.AccountID</td>
                         }
 
-                        @* Mask the first six digits for customers.
-                           Employees and admins see the full number. *@
                         <td>
                             @(User.IsInRole("Customer")
-                                ? "XXXXXX" + item.AccountNumber.ToString().Substring(6)
+                                ? "XXXXXX" +
+                                    item.AccountNumber.ToString().Substring(6)
                                 : item.AccountNumber.ToString())
                         </td>
 
-                        @* Display the account's basic information *@
                         <td>@item.AccountName</td>
-
                         <td>@item.AccountType</td>
 
-                        @* Display the balance in currency format *@
                         <td>
                             @Html.DisplayFor(modelItem => item.Balance)
                         </td>
 
-                        @* Convert the Boolean value into Yes or No *@
                         <td>@(item.IsActive ? "Yes" : "No")</td>
-
-                        @* Display approval status for investment accounts *@
                         <td>@item.ApprovalStatus</td>
 
-                        @* Display additional information to staff *@
                         @if (!User.IsInRole("Customer"))
                         {
                             <td>@item.User.Email</td>
                             <td>@item.ApprovedBy?.Email</td>
                         }
 
-                        @* Account action buttons *@
                         <td>
-
-                            @* View account details and transaction history *@
                             <a asp-action="Details"
                                asp-route-id="@item.AccountID"
                                class="btn btn-primary btn-sm">
                                 Details
                             </a>
 
-                            @* Only active customers can rename
-                               their active accounts *@
                             @if (User.IsInRole("Customer")
                                 && item.User.IsActive
                                 && item.IsActive)
@@ -166,27 +139,51 @@ else
                                 </a>
                             }
 
-                        </td>
+                            @* Admin approval buttons *@
+                            @if (User.IsInRole("Admin")
+                                && item.AccountType ==
+                                    LonghornBank.Models.AccountType.Investment
+                                && item.ApprovalStatus ==
+                                    LonghornBank.Models.ApprovalStatus.Pending)
+                            {
+                                <form asp-action="Approve"
+                                      asp-route-id="@item.AccountID"
+                                      method="post"
+                                      class="d-inline">
 
+                                    <button type="submit"
+                                            class="btn btn-success btn-sm">
+                                        Approve
+                                    </button>
+                                </form>
+
+                                <form asp-action="Reject"
+                                      asp-route-id="@item.AccountID"
+                                      method="post"
+                                      class="d-inline">
+
+                                    <button type="submit"
+                                            class="btn btn-danger btn-sm">
+                                        Reject
+                                    </button>
+                                </form>
+                            }
+                        </td>
                     </tr>
                 }
             }
             else
             {
-                @* Display a message if no accounts exist *@
                 <tr>
                     <td colspan="@(User.IsInRole("Customer") ? 7 : 10)">
                         No accounts found.
                     </td>
                 </tr>
             }
-
         </tbody>
-
     </table>
 </div>
 
-@* Customers can view their complete transaction history *@
 @if (User.IsInRole("Customer"))
 {
     <a asp-controller="Transactions"
@@ -197,7 +194,6 @@ else
 }
 else
 {
-    @* Employees and admins can return to the homepage *@
     <a asp-controller="Home"
        asp-action="Index"
        class="btn btn-secondary">

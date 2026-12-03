@@ -1351,5 +1351,96 @@ public IActionResult Details(int? id)
                 return View("Transfer", model);
             }
         }
+
+
+        // ==========================================
+        // ADMIN: APPROVE A PENDING DEPOSIT
+        // ==========================================
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin")]
+        public IActionResult ApproveDeposit(int id)
+        {
+            using var dbTransaction = _context.Database
+                .BeginTransaction(IsolationLevel.Serializable);
+
+            Transaction? transaction = _context.Transactions
+                .Include(t => t.Account)
+                .FirstOrDefault(t => t.TransactionID == id);
+
+            if (transaction == null)
+            {
+                return NotFound();
+            }
+
+            // Only pending deposits may be approved. This also prevents
+            // approving the same deposit twice and crediting it twice.
+            if (transaction.TransactionType != TransactionType.Deposit ||
+                transaction.Status != TransactionStatus.Pending)
+            {
+                TempData["ErrorMessage"] =
+                    "This transaction is not a pending deposit.";
+                return RedirectToAction("Index");
+            }
+
+            try
+            {
+                transaction.Account.Balance += transaction.Amount;
+                transaction.Status = TransactionStatus.Approved;
+
+                _context.SaveChanges();
+                dbTransaction.Commit();
+
+                TempData["SuccessMessage"] =
+                    "Deposit #" + transaction.TransactionID
+                    + " was approved successfully.";
+            }
+            catch (DbUpdateException)
+            {
+                dbTransaction.Rollback();
+                TempData["ErrorMessage"] =
+                    "The deposit could not be approved. Please try again.";
+            }
+
+            return RedirectToAction("Index");
+        }
+
+        // ==========================================
+        // ADMIN: REJECT A PENDING DEPOSIT
+        // ==========================================
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin")]
+        public IActionResult RejectDeposit(int id)
+        {
+            Transaction? transaction = _context.Transactions
+                .FirstOrDefault(t => t.TransactionID == id);
+
+            if (transaction == null)
+            {
+                return NotFound();
+            }
+
+            // Only pending deposits may be rejected. Rejected deposits
+            // do not change the account balance.
+            if (transaction.TransactionType != TransactionType.Deposit ||
+                transaction.Status != TransactionStatus.Pending)
+            {
+                TempData["ErrorMessage"] =
+                    "This transaction is not a pending deposit.";
+                return RedirectToAction("Index");
+            }
+
+            transaction.Status = TransactionStatus.Rejected;
+            _context.SaveChanges();
+
+            TempData["SuccessMessage"] =
+                "Deposit #" + transaction.TransactionID
+                + " was rejected.";
+
+            return RedirectToAction("Index");
+        }
     }
 }

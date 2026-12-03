@@ -1,3 +1,4 @@
+
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
@@ -36,16 +37,13 @@ namespace LonghornBank.Controllers
         // GET: Accounts/Index
         public IActionResult Index()
         {
-            // Create a list to store bank accounts
             List<Account> accounts;
 
             // Customers can only view their own accounts
             if (User.IsInRole("Customer"))
             {
-                // Retrieve the logged-in customer's ID
                 string? userID = _userManager.GetUserId(User);
 
-                // Retrieve accounts belonging to this customer
                 accounts = _context.Accounts
                     .Include(a => a.User)
                     .Include(a => a.ApprovedBy)
@@ -53,8 +51,7 @@ namespace LonghornBank.Controllers
                     .OrderBy(a => a.AccountNumber)
                     .ToList();
 
-                // Customers without any accounts must
-                // apply for a banking product first
+                // Customers without accounts must apply first
                 if (accounts.Count == 0)
                 {
                     AppUser? customer = _context.Users
@@ -76,7 +73,6 @@ namespace LonghornBank.Controllers
                     .ToList();
             }
 
-            // Send the account list to the view
             return View(accounts);
         }
 
@@ -87,20 +83,17 @@ namespace LonghornBank.Controllers
         // GET: Accounts/Details/5
         public IActionResult Details(int? id)
         {
-            // Make sure an account ID was provided
             if (id == null)
             {
                 return NotFound();
             }
 
-            // Retrieve the selected account and related information
             Account? account = _context.Accounts
                 .Include(a => a.User)
                 .Include(a => a.ApprovedBy)
                 .Include(a => a.Transactions)
                 .FirstOrDefault(a => a.AccountID == id);
 
-            // Make sure the account exists
             if (account == null)
             {
                 return NotFound();
@@ -117,7 +110,6 @@ namespace LonghornBank.Controllers
                 }
             }
 
-            // Display account details and transaction history
             return View(account);
         }
 
@@ -130,13 +122,11 @@ namespace LonghornBank.Controllers
         [Authorize(Roles = "Customer")]
         public IActionResult Rename(int? id)
         {
-            // Make sure an account ID was provided
             if (id == null)
             {
                 return NotFound();
             }
 
-            // Retrieve the account and its owner
             Account? account = _context.Accounts
                 .Include(a => a.User)
                 .FirstOrDefault(a => a.AccountID == id);
@@ -146,7 +136,6 @@ namespace LonghornBank.Controllers
                 return NotFound();
             }
 
-            // Retrieve the logged-in customer's ID
             string? userID = _userManager.GetUserId(User);
 
             // Customers can only rename their own accounts
@@ -162,7 +151,6 @@ namespace LonghornBank.Controllers
                 return Forbid();
             }
 
-            // Display the rename form
             return View(account);
         }
 
@@ -172,7 +160,6 @@ namespace LonghornBank.Controllers
         [Authorize(Roles = "Customer")]
         public IActionResult Rename(int id, string AccountName)
         {
-            // Retrieve the original account from the database
             Account? account = _context.Accounts
                 .Include(a => a.User)
                 .FirstOrDefault(a => a.AccountID == id);
@@ -182,40 +169,35 @@ namespace LonghornBank.Controllers
                 return NotFound();
             }
 
-            // Retrieve the logged-in customer's ID
             string? userID = _userManager.GetUserId(User);
 
-            // Prevent customers from modifying another user's account
+            // Customers cannot modify another user's account
             if (account.UserID != userID)
             {
                 return Forbid();
             }
 
-            // Prevent inactive customers from renaming accounts
-            // Also prevent customers from renaming inactive accounts
+            // Inactive customers or accounts cannot be renamed
             if (account.User.IsActive == false ||
                 account.IsActive == false)
             {
                 return Forbid();
             }
 
-            // Make sure the customer entered an account name
             if (String.IsNullOrWhiteSpace(AccountName))
             {
-                ModelState.AddModelError("AccountName",
+                ModelState.AddModelError(
+                    "AccountName",
                     "Please enter an account name.");
 
                 return View(account);
             }
 
             // Update only the account name
-            // The account number and other properties cannot be changed
             account.AccountName = AccountName.Trim();
 
-            // Save the changes to the database
             _context.SaveChanges();
 
-            // Display a confirmation message
             TempData["SuccessMessage"] =
                 "Your account name has been updated.";
 
@@ -231,7 +213,6 @@ namespace LonghornBank.Controllers
         [Authorize(Roles = "Customer")]
         public async Task<IActionResult> Apply()
         {
-            // Retrieve the currently logged-in customer
             AppUser? customer =
                 await _userManager.GetUserAsync(User);
 
@@ -246,7 +227,6 @@ namespace LonghornBank.Controllers
                 return Forbid();
             }
 
-            // Display the account application form
             return View();
         }
 
@@ -257,7 +237,6 @@ namespace LonghornBank.Controllers
         public async Task<IActionResult> Apply(
             ApplyAccountViewModel model)
         {
-            // Retrieve the currently logged-in customer
             AppUser? customer =
                 await _userManager.GetUserAsync(User);
 
@@ -272,39 +251,40 @@ namespace LonghornBank.Controllers
                 return Forbid();
             }
 
-            // Check whether the application form is valid
             if (ModelState.IsValid == false)
             {
                 return View(model);
             }
 
-            // Retrieve the selected account type and deposit
             AccountType accountType = model.AccountType!.Value;
             decimal initialDeposit = model.InitialDeposit!.Value;
 
-            // Make sure the selected account type is valid
+            // Validate the selected account type
             if (Enum.IsDefined(typeof(AccountType), accountType)
                 == false)
             {
-                ModelState.AddModelError("AccountType",
+                ModelState.AddModelError(
+                    "AccountType",
                     "Please select a valid account type.");
 
                 return View(model);
             }
 
-            // Deposit amounts cannot be negative
+            // Deposits cannot be negative
             if (initialDeposit < 0)
             {
-                ModelState.AddModelError("InitialDeposit",
+                ModelState.AddModelError(
+                    "InitialDeposit",
                     "The initial deposit cannot be negative.");
 
                 return View(model);
             }
 
-            // Money cannot contain more than two decimal places
+            // Money cannot have more than two decimal places
             if (initialDeposit != Math.Round(initialDeposit, 2))
             {
-                ModelState.AddModelError("InitialDeposit",
+                ModelState.AddModelError(
+                    "InitialDeposit",
                     "Please enter an amount with no more than " +
                     "two decimal places.");
 
@@ -324,7 +304,8 @@ namespace LonghornBank.Controllers
                     customer.Birthday.Value.AddYears(70)
                         <= DateTime.Today))
                 {
-                    ModelState.AddModelError("InitialDeposit",
+                    ModelState.AddModelError(
+                        "InitialDeposit",
                         "You must be younger than 70 " +
                         "to contribute to an IRA.");
 
@@ -334,7 +315,8 @@ namespace LonghornBank.Controllers
                 // Maximum IRA contribution is $5,000
                 if (initialDeposit > 5000)
                 {
-                    ModelState.AddModelError("InitialDeposit",
+                    ModelState.AddModelError(
+                        "InitialDeposit",
                         "The maximum IRA contribution is $5,000. " +
                         "Please reduce your deposit.");
 
@@ -346,12 +328,13 @@ namespace LonghornBank.Controllers
             // INVESTMENT ACCOUNT REQUIREMENTS
             // ==========================================
 
-            // Investment accounts begin with a zero balance
+            // Investment accounts begin with zero balance
             // while awaiting approval
             if (accountType == AccountType.Investment &&
                 initialDeposit != 0)
             {
-                ModelState.AddModelError("InitialDeposit",
+                ModelState.AddModelError(
+                    "InitialDeposit",
                     "Please enter $0 when applying " +
                     "for an investment account.");
 
@@ -362,25 +345,25 @@ namespace LonghornBank.Controllers
             // CREATE THE ACCOUNT
             // ==========================================
 
-            // Begin a database transaction so account creation
-            // and the initial deposit are saved together
-            // Serializable helps prevent duplicate account numbers
+            // Save account and initial deposit together
+            // Serializable helps prevent duplicate numbers
             using var dbTransaction = _context.Database
                 .BeginTransaction(IsolationLevel.Serializable);
 
             try
             {
-                // Retrieve the customer's existing accounts
-                List<Account> existingAccounts = _context.Accounts
-                    .Where(a => a.UserID == customer.Id)
-                    .ToList();
+                List<Account> existingAccounts =
+                    _context.Accounts
+                        .Where(a => a.UserID == customer.Id)
+                        .ToList();
 
                 // Customers can only have one IRA
                 if (accountType == AccountType.IRA &&
                     existingAccounts.Any(a =>
                         a.AccountType == AccountType.IRA))
                 {
-                    ModelState.AddModelError("AccountType",
+                    ModelState.AddModelError(
+                        "AccountType",
                         "You already have an IRA account.");
 
                     return View(model);
@@ -391,16 +374,16 @@ namespace LonghornBank.Controllers
                     existingAccounts.Any(a =>
                         a.AccountType == AccountType.Investment))
                 {
-                    ModelState.AddModelError("AccountType",
+                    ModelState.AddModelError(
+                        "AccountType",
                         "You already have an investment account.");
 
                     return View(model);
                 }
 
-                // Create a new Account object
                 Account newAccount = new Account();
 
-                // Assign the account to the logged-in customer
+                // Assign account to the logged-in customer
                 newAccount.UserID = customer.Id;
                 newAccount.AccountType = accountType;
                 newAccount.IsActive = true;
@@ -409,16 +392,13 @@ namespace LonghornBank.Controllers
                 // GENERATE THE ACCOUNT NUMBER
                 // ==========================================
 
-                // Find the highest existing account number
-                // and increase it by one
                 if (_context.Accounts.Any())
                 {
-                    newAccount.AccountNumber = _context.Accounts
-                        .Max(a => a.AccountNumber) + 1;
+                    newAccount.AccountNumber =
+                        _context.Accounts.Max(a => a.AccountNumber) + 1;
                 }
                 else
                 {
-                    // Starting account number if no accounts exist
                     newAccount.AccountNumber = 2290000001;
                 }
 
@@ -467,15 +447,12 @@ namespace LonghornBank.Controllers
                     newAccount.Balance = initialDeposit;
                 }
 
-                // Add the new account to the database
                 _context.Accounts.Add(newAccount);
 
                 // ==========================================
                 // CREATE THE INITIAL DEPOSIT TRANSACTION
                 // ==========================================
 
-                // Only create a deposit transaction
-                // if the customer deposits money
                 if (initialDeposit > 0)
                 {
                     Transaction deposit = new Transaction();
@@ -483,7 +460,6 @@ namespace LonghornBank.Controllers
                     // Connect the deposit to the new account
                     deposit.Account = newAccount;
 
-                    // Store transaction information
                     deposit.TransactionType =
                         TransactionType.Deposit;
 
@@ -503,14 +479,12 @@ namespace LonghornBank.Controllers
                             TransactionStatus.Approved;
                     }
 
-                    // Add the transaction to the database
                     _context.Transactions.Add(deposit);
                 }
 
-                // Save the new account and initial deposit
+                // Save account and initial deposit
                 _context.SaveChanges();
 
-                // Complete the database transaction
                 dbTransaction.Commit();
 
                 // ==========================================
@@ -537,7 +511,6 @@ namespace LonghornBank.Controllers
                         "created successfully.";
                 }
 
-                // Return to the customer's account dashboard
                 return RedirectToAction("Index");
             }
             catch (DbUpdateException)
@@ -545,13 +518,95 @@ namespace LonghornBank.Controllers
                 // Undo database changes if saving fails
                 dbTransaction.Rollback();
 
-                // Display an error message
-                ModelState.AddModelError("",
+                ModelState.AddModelError(
+                    "",
                     "The account could not be created. " +
                     "Please try again.");
 
                 return View(model);
             }
+        }
+
+        // ==========================================
+        // PART 5: APPROVE AN INVESTMENT ACCOUNT
+        // ==========================================
+
+        // POST: Accounts/Approve/5
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin")]
+        public IActionResult Approve(int id)
+        {
+            Account? account = _context.Accounts
+                .FirstOrDefault(a => a.AccountID == id);
+
+            if (account == null)
+            {
+                return NotFound();
+            }
+
+            // Only pending investment accounts can be approved
+            if (account.AccountType != AccountType.Investment ||
+                account.ApprovalStatus != ApprovalStatus.Pending)
+            {
+                TempData["ErrorMessage"] =
+                    "This account is not awaiting approval.";
+
+                return RedirectToAction("Index");
+            }
+
+            account.ApprovalStatus = ApprovalStatus.Approved;
+            account.IsActive = true;
+
+            // Record the admin who approved the account
+            account.ApprovedByUserID =
+                _userManager.GetUserId(User);
+
+            _context.SaveChanges();
+
+            TempData["SuccessMessage"] =
+                "The investment account has been approved.";
+
+            return RedirectToAction("Index");
+        }
+
+        // ==========================================
+        // PART 6: REJECT AN INVESTMENT ACCOUNT
+        // ==========================================
+
+        // POST: Accounts/Reject/5
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin")]
+        public IActionResult Reject(int id)
+        {
+            Account? account = _context.Accounts
+                .FirstOrDefault(a => a.AccountID == id);
+
+            if (account == null)
+            {
+                return NotFound();
+            }
+
+            // Only pending investment accounts can be rejected
+            if (account.AccountType != AccountType.Investment ||
+                account.ApprovalStatus != ApprovalStatus.Pending)
+            {
+                TempData["ErrorMessage"] =
+                    "This account is not awaiting approval.";
+
+                return RedirectToAction("Index");
+            }
+
+            account.ApprovalStatus = ApprovalStatus.Rejected;
+            account.IsActive = false;
+
+            _context.SaveChanges();
+
+            TempData["SuccessMessage"] =
+                "The investment account has been rejected.";
+
+            return RedirectToAction("Index");
         }
     }
 }

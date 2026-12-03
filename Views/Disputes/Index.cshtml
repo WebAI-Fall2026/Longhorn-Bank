@@ -1,59 +1,179 @@
-@* List view: shows every row of the Disputes table *@
+
 @model IEnumerable<LonghornBank.Models.Dispute>
 
 @{
-    ViewData["Title"] = "Disputes";
+    ViewData["Title"] = "Manage Disputes";
 }
 
-<h1>Disputes</h1>
+<h1>Manage Disputes</h1>
 
-<p>A dispute has a submitter, and an admin who resolved it once it is resolved.</p>
-<p><strong>Total records: @Model.Count()</strong></p>
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">
+        @TempData["Success"]
+    </div>
+}
 
-@* table-responsive lets the table scroll sideways on phones instead of breaking the page *@
-<div class="table-responsive">
-    <table class="table table-striped">
-        <thead>
-            <tr>
-                <th>Dispute ID</th>
-                <th>Transaction ID</th>
-                <th>Submitted By (Email)</th>
-                <th>Resolved By (Email)</th>
-                <th>Customer Comments</th>
-                <th>Correct Amount</th>
-                <th>Delete Requested</th>
-                <th>Status</th>
-                <th>Admin Comments</th>
-                <th>Adjusted Amount</th>
-            </tr>
-        </thead>
-        <tbody>
-            @if (Model.Any())
-            {
-                foreach (var item in Model)
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">
+        @TempData["Error"]
+    </div>
+}
+
+<p>Total disputes: @Model.Count()</p>
+
+@if (!Model.Any())
+{
+    <p>There are no disputes to display.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped table-bordered align-middle">
+            <thead>
+                <tr>
+                    <th>Dispute ID</th>
+                    <th>Transaction</th>
+                    <th>Submitted By</th>
+                    <th>Customer Comments</th>
+                    <th>Correct Amount</th>
+                    <th>Delete Requested</th>
+                    <th>Status</th>
+                    <th>Resolved By</th>
+                    <th>Admin Comments</th>
+                    <th>Adjusted Amount</th>
+                    <th>Resolve</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                @foreach (var dispute in Model)
                 {
-                <tr>
-                    <td>@Html.DisplayFor(modelItem => item.DisputeID)</td>
-                    <td>@Html.DisplayFor(modelItem => item.TransactionID)</td>
-                    <td>@item.SubmittedBy.Email</td>
-                    <td>@item.ResolvedBy?.Email</td>
-                    <td>@Html.DisplayFor(modelItem => item.CustomerComments)</td>
-                    <td>@Html.DisplayFor(modelItem => item.CorrectAmount)</td>
-                    <td>@(item.DeleteRequested == null ? "" : (item.DeleteRequested.Value ? "Yes" : "No"))</td>
-                    <td>@Html.DisplayFor(modelItem => item.DisputeStatus)</td>
-                    <td>@Html.DisplayFor(modelItem => item.AdminComments)</td>
-                    <td>@Html.DisplayFor(modelItem => item.AdjustedAmount)</td>
-                </tr>
-                }
-            }
-            else
-            {
-                <tr>
-                    <td colspan="10">There are no records in this table.</td>
-                </tr>
-            }
-        </tbody>
-    </table>
-</div>
+                    <tr>
+                        <td>@dispute.DisputeID</td>
 
-<a asp-controller="Home" asp-action="Index" class="btn btn-secondary">Back to Home</a>
+                        <td>
+                            @dispute.TransactionID
+                            <br />
+
+                            <small>
+                                Current:
+                                @dispute.Transaction?.Amount.ToString("C")
+
+                                <br />
+
+                                Type:
+                                @dispute.Transaction?.TransactionType
+
+                                <br />
+
+                                Date:
+                                @dispute.Transaction?.TransactionDate
+                                    .ToShortDateString()
+                            </small>
+                        </td>
+
+                        <td>@dispute.SubmittedBy?.Email</td>
+
+                        <td>@dispute.CustomerComments</td>
+
+                        <td>@dispute.CorrectAmount.ToString("C")</td>
+
+                        <td>
+                            @(dispute.DeleteRequested == true
+                                ? "Yes"
+                                : "No")
+                        </td>
+
+                        <td>@dispute.DisputeStatus</td>
+
+                        <td>@dispute.ResolvedBy?.Email</td>
+
+                        <td>@dispute.AdminComments</td>
+
+                        <td>
+                            @if (dispute.AdjustedAmount.HasValue)
+                            {
+                                @dispute.AdjustedAmount.Value.ToString("C")
+                            }
+                            else
+                            {
+                                <span>—</span>
+                            }
+                        </td>
+
+                        <td style="min-width: 260px;">
+                            @if (dispute.DisputeStatus ==
+                                LonghornBank.Models.DisputeStatus.Submitted)
+                            {
+                                <form asp-action="Resolve" method="post">
+                                    @Html.AntiForgeryToken()
+
+                                    <input type="hidden"
+                                           name="id"
+                                           value="@dispute.DisputeID" />
+
+                                    <label class="form-label"
+                                           for="adminComments-@dispute.DisputeID">
+                                        Admin comments
+                                    </label>
+
+                                    <textarea class="form-control mb-2"
+                                              id="adminComments-@dispute.DisputeID"
+                                              name="adminComments"
+                                              rows="2"
+                                              placeholder="Optional explanation"></textarea>
+
+                                    <label class="form-label"
+                                           for="adjustedAmount-@dispute.DisputeID">
+                                        Adjusted amount
+                                    </label>
+
+                                    <input class="form-control mb-2"
+                                           id="adjustedAmount-@dispute.DisputeID"
+                                           name="adjustedAmount"
+                                           type="number"
+                                           min="0.01"
+                                           step="0.01"
+                                           placeholder="0.00" />
+
+                                    <button class="btn btn-success btn-sm mb-1"
+                                            type="submit"
+                                            name="decision"
+                                            value="Accepted">
+                                        Accept
+                                    </button>
+
+                                    <button class="btn btn-danger btn-sm mb-1"
+                                            type="submit"
+                                            name="decision"
+                                            value="Rejected">
+                                        Reject
+                                    </button>
+
+                                    <button class="btn btn-warning btn-sm mb-1"
+                                            type="submit"
+                                            name="decision"
+                                            value="Adjusted">
+                                        Adjust
+                                    </button>
+                                </form>
+                            }
+                            else
+                            {
+                                <span>Resolved</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<a asp-controller="Home"
+   asp-action="Index"
+   class="btn btn-secondary">
+    Back Home
+</a>
