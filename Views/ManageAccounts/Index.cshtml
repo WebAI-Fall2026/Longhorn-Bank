@@ -1,0 +1,100 @@
+@* Admin page: search every bank account, then activate or deactivate it *@
+@model IEnumerable<LonghornBank.Models.Account>
+
+@{
+    ViewData["Title"] = "Account Status";
+    string? selectedStatus = ViewData["Status"] as string;
+}
+
+<h1>Account Status</h1>
+
+<p>Deactivated accounts cannot be used by the customer, and only an admin can turn them back on.
+Accounts are never deleted.</p>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+}
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+}
+
+@* Search and filter: sends ?search=...&status=... back to this same page *@
+<form asp-action="Index" method="get" class="row g-2 mb-3">
+    <div class="col-sm-6 col-md-4">
+        <input type="text" name="search" value="@ViewData["Search"]" class="form-control"
+               placeholder="Account name, number, or owner email" />
+    </div>
+    <div class="col-sm-4 col-md-3">
+        <select name="status" class="form-select">
+            <option value="" selected="@(String.IsNullOrEmpty(selectedStatus))">All accounts</option>
+            <option value="active" selected="@(selectedStatus == "active")">Active only</option>
+            <option value="inactive" selected="@(selectedStatus == "inactive")">Inactive only</option>
+        </select>
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-primary">Search</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Clear</a>
+    </div>
+</form>
+
+<p><strong>Displaying @Model.Count() of @ViewData["TotalAccounts"] accounts</strong></p>
+
+<div class="table-responsive">
+    <table class="table table-striped align-middle">
+        <thead>
+            <tr>
+                <th>Account Number</th>
+                <th>Account Name</th>
+                <th>Type</th>
+                <th>Owner</th>
+                <th>Balance</th>
+                <th>Status</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Any())
+            {
+                foreach (var account in Model)
+                {
+                    <tr>
+                        <td>@account.AccountNumber</td>
+                        <td>@account.AccountName</td>
+                        <td>@account.AccountType</td>
+                        <td>@account.User.Email</td>
+                        <td>@account.Balance.ToString("C2")</td>
+                        <td>
+                            @if (account.IsActive)
+                            {
+                                <span class="badge bg-success">Active</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">Inactive</span>
+                            }
+                        </td>
+                        <td>
+                            <form asp-action="SetStatus" asp-route-id="@account.AccountID" method="post" class="d-inline">
+                                <input type="hidden" name="activate" value="@(account.IsActive ? "false" : "true")" />
+                                <button type="submit" class="btn btn-sm @(account.IsActive ? "btn-outline-danger" : "btn-outline-success")">
+                                    @(account.IsActive ? "Deactivate" : "Activate")
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            }
+            else
+            {
+                <tr>
+                    <td colspan="7">No accounts match your search.</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<a asp-controller="Dashboard" asp-action="Index" class="btn btn-secondary">Back to Dashboard</a>

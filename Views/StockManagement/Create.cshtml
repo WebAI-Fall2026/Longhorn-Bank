@@ -1,0 +1,55 @@
+@* Admin form: add a new stock or fund. Stocks need a ticker symbol, a type, and a name. *@
+@model LonghornBank.Models.CreateStockViewModel
+
+@{
+    ViewData["Title"] = "Add New Stock";
+}
+
+<h1>Add New Stock</h1>
+
+@* The confirmation message after a stock is added *@
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+}
+
+<p>
+    Enter the stock's ticker symbol, name, and type. Ticker symbols must be unique.
+    <strong>All fields are required.</strong>
+</p>
+
+<form asp-action="Create" method="post">
+
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+    <div class="mb-3">
+        <label asp-for="TickerSymbol" class="form-label"></label>
+        <input asp-for="TickerSymbol" class="form-control" style="text-transform: uppercase;" />
+        <span asp-validation-for="TickerSymbol" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="StockName" class="form-label"></label>
+        <input asp-for="StockName" class="form-control" />
+        <span asp-validation-for="StockName" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="StockTypeID" class="form-label"></label>
+        @* The options come from the StockTypes table (the controller put them in ViewBag.StockTypes) *@
+        <select asp-for="StockTypeID"
+                asp-items="@((Microsoft.AspNetCore.Mvc.Rendering.SelectList)ViewBag.StockTypes)"
+                class="form-select">
+            <option value="">-- Select a type --</option>
+        </select>
+        <span asp-validation-for="StockTypeID" class="text-danger"></span>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Add Stock</button>
+    <a asp-controller="Stocks" asp-action="Index" class="btn btn-secondary">View All Stocks</a>
+    <a asp-action="CreateType" class="btn btn-outline-primary">Add a New Stock Type</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

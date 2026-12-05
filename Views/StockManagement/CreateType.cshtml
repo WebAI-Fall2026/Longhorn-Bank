@@ -1,0 +1,31 @@
+@* Admin form: add a new type of stock or fund (the five starting types already exist) *@
+@model LonghornBank.Models.CreateStockTypeViewModel
+
+@{
+    ViewData["Title"] = "Add Stock Type";
+}
+
+<h1>Add a New Stock Type</h1>
+
+<p>
+    The starting types are Ordinary, ETF, Futures, Mutual Fund, and Index Fund.
+    A new type appears in the "Add New Stock" drop-down right away.
+</p>
+
+<form asp-action="CreateType" method="post">
+
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+    <div class="mb-3">
+        <label asp-for="TypeName" class="form-label"></label>
+        <input asp-for="TypeName" class="form-control" />
+        <span asp-validation-for="TypeName" class="text-danger"></span>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Add Stock Type</button>
+    <a asp-action="Create" class="btn btn-secondary">Back to Add New Stock</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

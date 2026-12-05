@@ -74,4 +74,26 @@
     <a asp-controller="Accounts" asp-action="Index" class="list-group-item list-group-item-action">
         View All Bank Accounts
     </a>
+    <a asp-controller="StaffProfile" asp-action="Index" class="list-group-item list-group-item-action">
+        My Profile
+    </a>
+
+    @if (User.IsInRole("Admin"))
+    {
+        <a asp-controller="ManageEmployees" asp-action="Index" class="list-group-item list-group-item-action">
+            Manage Employees
+        </a>
+        <a asp-controller="ManageAccounts" asp-action="Index" class="list-group-item list-group-item-action">
+            Account Status (activate or deactivate accounts)
+        </a>
+        <a asp-controller="StockManagement" asp-action="Create" class="list-group-item list-group-item-action">
+            Add a New Stock
+        </a>
+        <a asp-controller="StockManagement" asp-action="CreateType" class="list-group-item list-group-item-action">
+            Add a New Stock Type
+        </a>
+        <a asp-controller="Stocks" asp-action="Index" class="list-group-item list-group-item-action">
+            View All Stocks
+        </a>
+    }
 </div>

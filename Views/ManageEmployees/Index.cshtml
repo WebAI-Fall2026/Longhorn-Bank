@@ -1,0 +1,100 @@
+@* Admin page: every employee and admin, with buttons to edit, reset a password, terminate or reinstate *@
+@model IEnumerable<LonghornBank.Models.AppUser>
+
+@{
+    ViewData["Title"] = "Manage Employees";
+
+    // The admin who is logged in right now (their own row has no Terminate button)
+    string? currentUserId = ViewData["CurrentUserId"] as string;
+}
+
+<h1>Manage Employees</h1>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+}
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+}
+
+<p>
+    <a asp-action="Create" class="btn btn-primary">Add a New Employee</a>
+</p>
+
+<p><strong>Total staff: @Model.Count()</strong></p>
+
+<div class="table-responsive">
+    <table class="table table-striped align-middle">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Phone</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Any())
+            {
+                foreach (var person in Model)
+                {
+                    <tr>
+                        <td>
+                            @person.FirstName @person.LastName
+                            @if (person.Id == currentUserId)
+                            {
+                                <span class="text-muted">(you)</span>
+                            }
+                        </td>
+                        <td>@person.Email</td>
+                        <td>@person.UserType</td>
+                        <td>@person.PhoneNumber</td>
+                        <td>
+                            @if (person.IsActive)
+                            {
+                                <span class="badge bg-success">Active</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">Terminated</span>
+                            }
+                        </td>
+                        <td>
+                            <a asp-action="Edit" asp-route-id="@person.Id" class="btn btn-primary btn-sm">Edit</a>
+                            <a asp-action="ResetPassword" asp-route-id="@person.Id" class="btn btn-outline-primary btn-sm">Reset Password</a>
+
+                            @* Terminate or reinstate. Nobody can terminate themselves. *@
+                            @if (person.IsActive == false)
+                            {
+                                <form asp-action="SetStatus" asp-route-id="@person.Id" method="post" class="d-inline">
+                                    <input type="hidden" name="enable" value="true" />
+                                    <button type="submit" class="btn btn-sm btn-outline-success">Reinstate</button>
+                                </form>
+                            }
+                            else if (person.Id != currentUserId)
+                            {
+                                <form asp-action="SetStatus" asp-route-id="@person.Id" method="post" class="d-inline">
+                                    <input type="hidden" name="enable" value="false" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Terminate</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            }
+            else
+            {
+                <tr>
+                    <td colspan="6">There are no employees.</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<a asp-controller="Dashboard" asp-action="Index" class="btn btn-secondary">Back to Dashboard</a>

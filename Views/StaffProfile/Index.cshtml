@@ -1,0 +1,39 @@
+@* An employee's or admin's own profile. The password is never shown. *@
+@model LonghornBank.Models.AppUser
+
+@{
+    ViewData["Title"] = "My Profile";
+}
+
+<h1>My Profile</h1>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+}
+
+<table class="table table-bordered">
+    <tr>
+        <th>Name</th>
+        <td>@Model.FirstName @Model.MiddleInitial @Model.LastName</td>
+    </tr>
+    <tr>
+        <th>Email</th>
+        <td>@Model.Email</td>
+    </tr>
+    <tr>
+        <th>Role</th>
+        <td>@Model.UserType</td>
+    </tr>
+    <tr>
+        <th>Address</th>
+        <td>@Model.Street, @Model.City, @Model.State @Model.ZipCode</td>
+    </tr>
+    <tr>
+        <th>Phone Number</th>
+        <td>@Model.PhoneNumber</td>
+    </tr>
+</table>
+
+<a asp-action="Edit" class="btn btn-primary">Edit Address and Phone</a>
+<a asp-action="ChangePassword" class="btn btn-outline-primary">Change Password</a>
