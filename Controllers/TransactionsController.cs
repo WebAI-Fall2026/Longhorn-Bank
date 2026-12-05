@@ -235,6 +235,8 @@ public IActionResult Details(int? id)
     Transaction? transaction = _context.Transactions
         .Include(t => t.Account)
         .Include(t => t.Disputes)
+            // Also load the admin who resolved each dispute, so we can show their email
+            .ThenInclude(d => d.ResolvedBy)
         .FirstOrDefault(t => t.TransactionID == id);
 
     // Make sure the transaction exists

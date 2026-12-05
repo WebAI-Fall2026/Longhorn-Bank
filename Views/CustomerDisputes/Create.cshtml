@@ -1,0 +1,102 @@
+@* The dispute form. The model is a ViewModel: a class built just for this page. *@
+@model LonghornBank.Models.CreateDisputeViewModel
+
+@{
+    ViewData["Title"] = "Dispute a Transaction";
+}
+
+<h1>Dispute a Transaction</h1>
+
+<p>
+    Tell us what is wrong with this transaction. <strong>All fields are required.</strong>
+    An admin will review your dispute and you will be able to see the decision on the transaction page.
+</p>
+
+@* READ-ONLY summary: the customer cannot change any of this *@
+<table class="table table-bordered">
+    <tr>
+        <th>Transaction Number</th>
+        <td>@Model.TransactionID</td>
+    </tr>
+    <tr>
+        <th>Type</th>
+        <td>@Model.TransactionType</td>
+    </tr>
+    <tr>
+        <th>Date</th>
+        <td>@Model.TransactionDate.ToShortDateString()</td>
+    </tr>
+    <tr>
+        <th>Amount</th>
+        <td>@Model.Amount.ToString("C2")</td>
+    </tr>
+    <tr>
+        <th>Account</th>
+        <td>@Model.AccountName (@Model.AccountNumberMasked)</td>
+    </tr>
+    <tr>
+        <th>Description</th>
+        <td>@Model.Description</td>
+    </tr>
+</table>
+
+@*
+    The form posts to CustomerDisputes/Create. The form tag helper adds a hidden security token
+    automatically (the controller checks it with [ValidateAntiForgeryToken]).
+*@
+<form asp-controller="CustomerDisputes" asp-action="Create" method="post">
+
+    @* Shows errors that are not tied to one field *@
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+    @* Remembers which transaction this is when the form is submitted *@
+    <input type="hidden" asp-for="TransactionID" />
+
+    @* FIELD 1: the amount the customer believes is correct *@
+    <div class="mb-3">
+        <label asp-for="CorrectAmount" class="form-label"></label>
+        <input asp-for="CorrectAmount" type="number" step="0.01" min="0" class="form-control" />
+        <div class="form-text">Enter the amount as a positive number. Use 0.00 if this transaction should not exist.</div>
+        <span asp-validation-for="CorrectAmount" class="text-danger"></span>
+    </div>
+
+    @* FIELD 2: delete request. Two radio buttons, and neither starts selected, so the customer must choose. *@
+    <div class="mb-3">
+        <label asp-for="DeleteRequested" class="form-label"></label>
+        <div>
+            <div class="form-check form-check-inline">
+                <input class="form-check-input" type="radio" asp-for="DeleteRequested" value="true" id="deleteYes" />
+                <label class="form-check-label" for="deleteYes">Yes</label>
+            </div>
+            <div class="form-check form-check-inline">
+                <input class="form-check-input" type="radio" asp-for="DeleteRequested" value="false" id="deleteNo" />
+                <label class="form-check-label" for="deleteNo">No</label>
+            </div>
+        </div>
+        <span asp-validation-for="DeleteRequested" class="text-danger"></span>
+    </div>
+
+    @* FIELD 3: the customer's explanation *@
+    <div class="mb-3">
+        <label asp-for="CustomerComments" class="form-label"></label>
+        <textarea asp-for="CustomerComments" rows="5" class="form-control"
+                  placeholder="Explain what is incorrect about this transaction..."></textarea>
+        <span asp-validation-for="CustomerComments" class="text-danger"></span>
+    </div>
+
+    @*
+        PUSH 5 (AI feature) will add the "Help Me Write My Dispute" box right here, above the comments.
+        The AI will only fill in a DRAFT of the comments. The customer must still edit it and click Submit.
+    *@
+
+    <button type="submit" class="btn btn-primary">Submit Dispute</button>
+
+    @* Cancel goes back to the transaction without saving anything *@
+    <a asp-controller="Transactions" asp-action="Details" asp-route-id="@Model.TransactionID"
+       class="btn btn-secondary">Cancel</a>
+</form>
+
+@* Loads the browser-side validation scripts (the server still re-checks everything) *@
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

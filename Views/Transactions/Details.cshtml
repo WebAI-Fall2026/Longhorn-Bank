@@ -6,6 +6,16 @@
 }
 
 <h1>Transaction Details</h1>
+@* Success and error messages (for example: "Your dispute was submitted") *@
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+}
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+}
 
 @* Display the transaction information *@
 <table class="table table-bordered">
@@ -82,47 +92,88 @@
 
 </table>
 
-@* Display dispute information if applicable *@
-@if (Model.Disputes.Any())
+@* ================= DISPUTES ================= *@
+<h3>Disputes</h3>
+
+@if (!Model.Disputes.Any())
 {
-    <h3>Dispute History</h3>
+    <p>No disputes have been filed for this transaction.</p>
+}
+else
+{
+    @* Show the newest dispute first. Every dispute on this transaction is listed. *@
+    foreach (var dispute in Model.Disputes.OrderByDescending(d => d.DisputeID))
+    {
+        <div class="card mb-3">
+            <div class="card-header">
+                Dispute #@dispute.DisputeID &mdash; Status: <strong>@dispute.DisputeStatus</strong>
+            </div>
+            <div class="card-body">
+                <p><strong>Customer comment:</strong> @dispute.CustomerComments</p>
+                <p><strong>Correct amount requested:</strong> @dispute.CorrectAmount.ToString("C2")</p>
+                <p>
+                    <strong>Deletion requested:</strong>
+                    @(dispute.DeleteRequested == null ? "Not specified" : (dispute.DeleteRequested.Value ? "Yes" : "No"))
+                </p>
 
-    <table class="table table-bordered">
+                @* The admin's comment appears BELOW the customer's, whatever the status is *@
+                @if (!String.IsNullOrWhiteSpace(dispute.AdminComments))
+                {
+                    <p><strong>Admin comment:</strong> @dispute.AdminComments</p>
+                }
 
-        <thead>
-            <tr>
-                <th>Dispute Status</th>
-            </tr>
-        </thead>
+                @* An adjusted dispute shows the amount the admin chose *@
+                @if (dispute.DisputeStatus == LonghornBank.Models.DisputeStatus.Adjusted && dispute.AdjustedAmount != null)
+                {
+                    <p><strong>Adjusted amount:</strong> @dispute.AdjustedAmount.Value.ToString("C2")</p>
+                }
 
-        <tbody>
-
-            @foreach (var dispute in Model.Disputes)
-            {
-                <tr>
-                    <td>@dispute.DisputeStatus</td>
-                </tr>
-            }
-
-        </tbody>
-
-    </table>
+                @* Resolved disputes show the email of the admin who resolved them *@
+                @if (dispute.ResolvedBy != null)
+                {
+                    <p><strong>Resolved by:</strong> @dispute.ResolvedBy.Email</p>
+                }
+            </div>
+        </div>
+    }
 }
 
-@* Return to transaction search *@
-<a asp-action="Index"
-   class="btn btn-secondary">
+@* The dispute button is only for customers, and only when the dispute rule allows it *@
+@if (User.IsInRole("Customer"))
+{
+    string? disputeBlockReason = LonghornBank.Utilities.DisputeRules.GetBlockReason(Model.Disputes);
 
-    Back to Transactions
+    if (disputeBlockReason == null)
+    {
+        <a asp-controller="CustomerDisputes"
+           asp-action="Create"
+           asp-route-transactionId="@Model.TransactionID"
+           class="btn btn-warning mb-3">
+            Dispute This Transaction
+        </a>
+    }
+    else
+    {
+        <div class="alert alert-info">@disputeBlockReason</div>
+    }
+}
 
-</a>
+<div>
+    @* Return to transaction search *@
+    <a asp-action="Index"
+       class="btn btn-secondary">
 
-@* Return to the associated bank account *@
-<a asp-controller="Accounts"
-   asp-action="Details"
-   asp-route-id="@Model.AccountID"
-   class="btn btn-primary">
+        Back to Transactions
 
-    Back to Account
+    </a>
 
-</a>
+    @* Return to the associated bank account *@
+    <a asp-controller="Accounts"
+       asp-action="Details"
+       asp-route-id="@Model.AccountID"
+       class="btn btn-primary">
+
+        Back to Account
+
+    </a>
+</div>
