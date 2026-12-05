@@ -1,0 +1,13 @@
+@* Shown to a terminated employee or admin after they are signed out *@
+@{
+    ViewData["Title"] = "Account Deactivated";
+}
+
+<h1>Account Deactivated</h1>
+
+<div class="alert alert-danger">
+    Your employee account has been deactivated, so you cannot sign in to the Longhorn Bank
+    staff area. If you believe this is a mistake, please contact an administrator.
+</div>
+
+<a asp-controller="Home" asp-action="Index" class="btn btn-secondary">Back to the Home Page</a>

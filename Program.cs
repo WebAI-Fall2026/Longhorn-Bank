@@ -3,8 +3,10 @@ using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 
+
 using LonghornBank.DAL;
 using LonghornBank.Models;
+using LonghornBank.Utilities;
 
 // Create the web application builder
 var builder = WebApplication.CreateBuilder(args);
@@ -13,7 +15,11 @@ var builder = WebApplication.CreateBuilder(args);
 // PART 1: CONFIGURE MVC
 // ==========================================
 
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews(options =>
+{
+    // Runs before every action: stops disabled customers from changing their accounts
+    options.Filters.Add<DisabledCustomerFilter>();
+});
 builder.Services.AddRazorPages();
 
 // ==========================================
@@ -96,6 +102,9 @@ app.UseRouting();
 
 // Identify the logged-in user
 app.UseAuthentication();
+
+// Signs out terminated employees/admins and shows them an explanation page
+app.UseMiddleware<AccountStatusMiddleware>();
 
 // Check user permissions
 app.UseAuthorization();

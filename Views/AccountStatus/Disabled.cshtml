@@ -1,0 +1,15 @@
+@* Shown to a customer whose profile an employee has disabled *@
+@{
+    ViewData["Title"] = "Profile Disabled";
+}
+
+<h1>Your Profile Is Disabled</h1>
+
+<div class="alert alert-warning">
+    Your profile is currently disabled, so you cannot make changes to your accounts
+    (for example transfers, deposits, withdrawals, applying for an account, or renaming an account).
+    You can still sign in and view your information.
+    Please contact Longhorn Bank to have your profile enabled again.
+</div>
+
+<a asp-controller="Accounts" asp-action="Index" class="btn btn-primary">Back to My Accounts</a>

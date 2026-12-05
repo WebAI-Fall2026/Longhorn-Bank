@@ -24,9 +24,11 @@ namespace LonghornBank.Controllers
                     return RedirectToAction("Index", "Accounts");
                 }
 
-                // Employees and admins will remain on
-                // the home page until their dashboards
-                // are implemented by the group
+                // Employees and admins go to their dashboard
+                if (User.IsInRole("Admin") || User.IsInRole("Employee"))
+                {
+                    return RedirectToAction("Index", "Dashboard");
+                }
             }
 
             // Display the home page

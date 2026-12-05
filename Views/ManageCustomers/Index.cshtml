@@ -1,0 +1,84 @@
+@* Employees and admins: search customers, then edit, reset a password, or enable/disable *@
+@model IEnumerable<LonghornBank.Models.AppUser>
+
+@{
+    ViewData["Title"] = "Manage Customers";
+}
+
+<h1>Manage Customers</h1>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+}
+
+@* Search box: sends the text back to this same page as ?search=... *@
+<form asp-action="Index" method="get" class="row g-2 mb-3">
+    <div class="col-sm-6 col-md-4">
+        <input type="text" name="search" value="@ViewData["Search"]" class="form-control"
+               placeholder="Search by name or email" />
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-primary">Search</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Clear</a>
+    </div>
+</form>
+
+<p><strong>Displaying @Model.Count() of @ViewData["TotalCustomers"] customers</strong></p>
+
+<div class="table-responsive">
+    <table class="table table-striped align-middle">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Any())
+            {
+                foreach (var customer in Model)
+                {
+                    <tr>
+                        <td>@customer.FirstName @customer.LastName</td>
+                        <td>@customer.Email</td>
+                        <td>@customer.PhoneNumber</td>
+                        <td>
+                            @if (customer.IsActive)
+                            {
+                                <span class="badge bg-success">Enabled</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">Disabled</span>
+                            }
+                        </td>
+                        <td>
+                            <a asp-action="Edit" asp-route-id="@customer.Id" class="btn btn-primary btn-sm">Edit</a>
+                            <a asp-action="ResetPassword" asp-route-id="@customer.Id" class="btn btn-outline-primary btn-sm">Reset Password</a>
+
+                            @* One button that either disables or enables, depending on the current status *@
+                            <form asp-action="SetStatus" asp-route-id="@customer.Id" method="post" class="d-inline">
+                                <input type="hidden" name="enable" value="@(customer.IsActive ? "false" : "true")" />
+                                <button type="submit" class="btn btn-sm @(customer.IsActive ? "btn-outline-danger" : "btn-outline-success")">
+                                    @(customer.IsActive ? "Disable" : "Enable")
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            }
+            else
+            {
+                <tr>
+                    <td colspan="5">No customers match your search.</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<a asp-controller="Dashboard" asp-action="Index" class="btn btn-secondary">Back to Dashboard</a>

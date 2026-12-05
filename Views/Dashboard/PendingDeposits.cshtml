@@ -1,0 +1,77 @@
+@* Admin screen for approving or rejecting large deposits ($5,000 or more) *@
+@model IEnumerable<LonghornBank.Models.Transaction>
+
+@{
+    ViewData["Title"] = "Deposits to Approve";
+}
+
+<h1>Deposits to Approve</h1>
+
+<p>
+    Deposits of $5,000 or more are not added to the account balance until an admin approves them.
+    <strong>Waiting: @Model.Count()</strong>
+</p>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+}
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+}
+
+@if (Model.Any())
+{
+    <div class="table-responsive">
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th>Transaction #</th>
+                    <th>Customer</th>
+                    <th>Account</th>
+                    <th>Date</th>
+                    <th>Amount</th>
+                    <th>Description</th>
+                    <th>Decision</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td>@item.TransactionID</td>
+                        <td>
+                            @item.Account.User.FirstName @item.Account.User.LastName
+                            <br />
+                            <small class="text-muted">@item.Account.User.Email</small>
+                        </td>
+                        <td>@item.Account.AccountName</td>
+                        <td>@item.TransactionDate.ToShortDateString()</td>
+                        <td>@item.Amount.ToString("C2")</td>
+                        <td>@item.Description</td>
+                        <td>
+                            @* These two buttons call the existing actions in TransactionsController.
+                               The form tag helper adds the security token automatically. *@
+                            <form asp-controller="Transactions" asp-action="ApproveDeposit" asp-route-id="@item.TransactionID"
+                                  method="post" class="d-inline">
+                                <button type="submit" class="btn btn-success btn-sm">Approve</button>
+                            </form>
+                            <form asp-controller="Transactions" asp-action="RejectDeposit" asp-route-id="@item.TransactionID"
+                                  method="post" class="d-inline">
+                                <button type="submit" class="btn btn-danger btn-sm">Reject</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+else
+{
+    <div class="alert alert-info">There are no deposits waiting for approval.</div>
+}
+
+<a asp-controller="Dashboard" asp-action="Index" class="btn btn-secondary">Back to Dashboard</a>
