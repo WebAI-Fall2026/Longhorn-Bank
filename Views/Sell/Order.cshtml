@@ -1,0 +1,59 @@
+@* The sell form: how many shares and on what date. The price shown is the price the sale will use. *@
+@model LonghornBank.Models.SellStockViewModel
+
+@{
+    ViewData["Title"] = "Sell " + Model.TickerSymbol;
+}
+
+<h1>Sell @Model.StockName</h1>
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+}
+
+<table class="table table-bordered">
+    <tr>
+        <th>Stock</th>
+        <td>@Model.StockName (@Model.TickerSymbol)</td>
+    </tr>
+    <tr>
+        <th>Current Price per Share</th>
+        <td>@Model.Price.ToString("C2")</td>
+    </tr>
+    <tr>
+        <th>Shares You Own</th>
+        <td>@Model.SharesHeld</td>
+    </tr>
+    <tr>
+        <th>Sale Fee</th>
+        <td>@Model.SaleFee.ToString("C2") (taken from your cash value)</td>
+    </tr>
+</table>
+
+@* Posts to Review, which shows the summary screen (nothing is sold yet) *@
+<form asp-action="Review" method="post">
+
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+    <input type="hidden" asp-for="StockID" />
+
+    <div class="mb-3">
+        <label asp-for="Shares" class="form-label"></label>
+        <input asp-for="Shares" type="number" min="1" max="@Model.SharesHeld" step="1" class="form-control" />
+        <span asp-validation-for="Shares" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="SaleDate" class="form-label"></label>
+        <input asp-for="SaleDate" type="date" class="form-control" />
+        <span asp-validation-for="SaleDate" class="text-danger"></span>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Continue</button>
+    <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

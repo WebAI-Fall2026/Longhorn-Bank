@@ -25,7 +25,11 @@ namespace LonghornBank.Utilities
             "Transactions/Deposit",
             "Transactions/Withdraw",
             "Transactions/Transfer",
-            "Transactions/ConfirmTransfer"
+            "Transactions/ConfirmTransfer",
+            "Invest/Buy",
+            "Sell/Order",
+            "Sell/Review",
+            "Sell/Confirm"
         };
 
         private readonly UserManager<AppUser> _userManager;

@@ -1,0 +1,49 @@
+@* Details of one stock: the price on each purchase date and how much it has gone up or down *@
+@model LonghornBank.Models.SellDetailsViewModel
+
+@{
+    ViewData["Title"] = "Stock Details";
+}
+
+<h1>@Model.StockName (@Model.TickerSymbol)</h1>
+
+<p>
+    Current price:
+    @if (Model.CurrentPrice != null) { <strong>@Model.CurrentPrice.Value.ToString("C2")</strong> }
+    else { <span class="text-muted">Unavailable</span> }
+</p>
+
+<div class="table-responsive">
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Purchase Date</th>
+                <th>Price on Purchase Date</th>
+                <th>Shares Held</th>
+                <th>Increase / Decrease per Share</th>
+                <th>Total Increase / Decrease</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var lot in Model.Lots)
+            {
+                <tr>
+                    <td>@lot.PurchaseDate.ToShortDateString()</td>
+                    <td>@lot.PurchasePrice.ToString("C2")</td>
+                    <td>@lot.SharesHeld</td>
+                    <td>
+                        @if (lot.ChangePerShare != null) { @lot.ChangePerShare.Value.ToString("C2") }
+                        else { <span class="text-muted">Unavailable</span> }
+                    </td>
+                    <td>
+                        @if (lot.TotalChange != null) { @lot.TotalChange.Value.ToString("C2") }
+                        else { <span class="text-muted">Unavailable</span> }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<a asp-action="Order" asp-route-id="@Model.StockID" class="btn btn-primary">Sell This Stock</a>
+<a asp-action="Index" class="btn btn-secondary">Back</a>

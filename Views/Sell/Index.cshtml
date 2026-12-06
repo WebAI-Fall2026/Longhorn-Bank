@@ -1,0 +1,83 @@
+@* The table of stocks the customer owns, with a Details link and a Sell button for each *@
+@model LonghornBank.Models.SellListViewModel
+
+@{
+    ViewData["Title"] = "Sell Stocks";
+}
+
+<h1>Sell Stocks</h1>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+}
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+}
+
+@if (Model.BlockReason != null)
+{
+    <div class="alert alert-warning">@Model.BlockReason</div>
+}
+
+@if (Model.PricesUnavailable)
+{
+    <div class="alert alert-danger">Current stock prices are temporarily unavailable. Please try again later.</div>
+}
+
+<p>
+    Shares are sold at the current market price. There is a flat fee for each sale, taken from your cash value.
+    <a asp-controller="Invest" asp-action="Portfolio">Back to my portfolio</a>
+</p>
+
+<div class="table-responsive">
+    <table class="table table-striped align-middle">
+        <thead>
+            <tr>
+                <th>Stock</th>
+                <th>Purchase Price</th>
+                <th>Current Price</th>
+                <th>Transaction Fee</th>
+                <th>Shares Held</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Rows.Any())
+            {
+                foreach (var row in Model.Rows)
+                {
+                    <tr>
+                        <td>@row.StockName (@row.TickerSymbol)</td>
+                        <td>@row.AveragePurchasePrice.ToString("C2")</td>
+                        <td>
+                            @if (row.CurrentPrice != null) { @row.CurrentPrice.Value.ToString("C2") }
+                            else { <span class="text-muted">Unavailable</span> }
+                        </td>
+                        <td>@row.SaleFee.ToString("C2")</td>
+                        <td>@row.SharesHeld</td>
+                        <td>
+                            <a asp-action="Details" asp-route-id="@row.StockID" class="btn btn-outline-primary btn-sm">Details</a>
+                            @if (row.CurrentPrice != null && Model.BlockReason == null)
+                            {
+                                <a asp-action="Order" asp-route-id="@row.StockID" class="btn btn-primary btn-sm">Sell</a>
+                            }
+                            else
+                            {
+                                <button type="button" class="btn btn-primary btn-sm" disabled>Sell</button>
+                            }
+                        </td>
+                    </tr>
+                }
+            }
+            else
+            {
+                <tr>
+                    <td colspan="6">You do not own any stocks to sell.</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

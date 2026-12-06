@@ -1,0 +1,62 @@
+@* The summary screen: review the sale, then confirm or cancel. Nothing has been sold yet. *@
+@model LonghornBank.Models.SellStockViewModel
+
+@{
+    ViewData["Title"] = "Confirm Sale";
+}
+
+<h1>Confirm Your Sale</h1>
+
+<table class="table table-bordered">
+    <tr>
+        <th>Stock being sold</th>
+        <td>@Model.StockName (@Model.TickerSymbol)</td>
+    </tr>
+    <tr>
+        <th>Sale date</th>
+        <td>@Model.SaleDate!.Value.ToShortDateString()</td>
+    </tr>
+    <tr>
+        <th>Price per share</th>
+        <td>@Model.Price.ToString("C2")</td>
+    </tr>
+    <tr>
+        <th>Shares being sold</th>
+        <td>@Model.Shares</td>
+    </tr>
+    <tr>
+        <th>Shares remaining after the sale</th>
+        <td>@Model.SharesRemaining</td>
+    </tr>
+    <tr>
+        <th>Value of the shares sold</th>
+        <td>@Model.Proceeds.ToString("C2")</td>
+    </tr>
+    <tr>
+        <th>Sale fee</th>
+        <td>@Model.SaleFee.ToString("C2")</td>
+    </tr>
+    <tr>
+        <th>Net cash added to your cash value</th>
+        <td>@Model.NetCash.ToString("C2")</td>
+    </tr>
+    <tr>
+        <th>Gain or loss compared with what you paid</th>
+        <td>@Model.GainLoss.ToString("C2")</td>
+    </tr>
+    <tr>
+        <th>Net profit after the fee</th>
+        <td><strong>@Model.NetProfit.ToString("C2")</strong></td>
+    </tr>
+</table>
+
+@* Confirm sends the same stock, shares, and date back; the server checks everything again before selling *@
+<form asp-action="Confirm" method="post" class="d-inline">
+    <input type="hidden" name="StockID" value="@Model.StockID" />
+    <input type="hidden" name="Shares" value="@Model.Shares" />
+    <input type="hidden" name="SaleDate" value="@Model.SaleDate.Value.ToString("yyyy-MM-dd")" />
+    <button type="submit" class="btn btn-primary">Confirm Sale</button>
+</form>
+
+@* Cancel sells nothing and goes back to the portfolio *@
+<a asp-controller="Invest" asp-action="Portfolio" class="btn btn-secondary">Cancel</a>
