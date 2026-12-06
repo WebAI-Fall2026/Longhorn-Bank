@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Identity;
 using LonghornBank.DAL;
 using LonghornBank.Models;
 using LonghornBank.Utilities;
+using LonghornBank.Services;
 
 // Create the web application builder
 var builder = WebApplication.CreateBuilder(args);
@@ -78,6 +79,16 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.AccessDeniedPath =
         "/Identity/Account/AccessDenied";
 });
+
+// ==========================================
+// STOCK PRICES (live web service)
+// ==========================================
+
+// Live stock prices come from Yahoo Finance. AddMemoryCache lets the price service
+// reuse a price for 60 seconds, and AddHttpClient lets it make web requests.
+builder.Services.AddMemoryCache();
+builder.Services.AddHttpClient();
+builder.Services.AddScoped<IStockPriceService, StockPriceService>();
 
 // Build the application
 var app = builder.Build();

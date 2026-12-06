@@ -451,11 +451,11 @@ public IActionResult Details(int? id)
                 {
                     // Customers must be younger than 70
                     if (customer.Birthday == null ||
-                        customer.Birthday.Value.AddYears(70)
+                        customer.Birthday.Value.AddYears(71)
                             <= DateTime.Today)
                     {
                         ModelState.AddModelError("Amount",
-                            "You must be younger than 70 " +
+                            "You must be 70 or younger " +
                             "to contribute to an IRA.");
 
                         return View(model);
@@ -719,7 +719,7 @@ public IActionResult Details(int? id)
                     // distributions and do not pay a fee
                     bool qualified =
                         customer.Birthday.Value.AddYears(65)
-                            < DateTime.Today;
+                            <= DateTime.Today;
 
                     // Unqualified distributions have a $30 fee
                     if (qualified == false)
@@ -1082,11 +1082,11 @@ public IActionResult Details(int? id)
                 {
                     // Customers must be younger than 70
                     if (customer.Birthday == null ||
-                        customer.Birthday.Value.AddYears(70)
+                        customer.Birthday.Value.AddYears(71)
                             <= DateTime.Today)
                     {
                         ModelState.AddModelError("Amount",
-                            "You must be younger than 70 " +
+                            "You must be 70 or younger " +
                             "to contribute to an IRA.");
 
                         return View("Transfer", model);

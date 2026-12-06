@@ -301,19 +301,19 @@ namespace LonghornBank.Controllers
                 // to contribute money to an IRA
                 if (initialDeposit > 0 &&
                     (customer.Birthday == null ||
-                    customer.Birthday.Value.AddYears(70)
+                    customer.Birthday.Value.AddYears(71)
                         <= DateTime.Today))
                 {
                     ModelState.AddModelError(
                         "InitialDeposit",
-                        "You must be younger than 70 " +
+                        "You must be 70 or younger " +
                         "to contribute to an IRA.");
 
                     return View(model);
                 }
 
                 // Maximum IRA contribution is $5,000
-                if (initialDeposit > 5000)
+                if (initialDeposit >= 5000)
                 {
                     ModelState.AddModelError(
                         "InitialDeposit",
@@ -438,7 +438,7 @@ namespace LonghornBank.Controllers
 
                 // Deposits greater than $5,000 require approval
                 // Pending deposits are not available to spend
-                if (initialDeposit > 5000)
+                if (initialDeposit >= 5000)
                 {
                     newAccount.Balance = 0;
                 }
@@ -468,7 +468,7 @@ namespace LonghornBank.Controllers
                     deposit.Description = "Initial Deposit";
 
                     // Large deposits require admin approval
-                    if (initialDeposit > 5000)
+                    if (initialDeposit >= 5000)
                     {
                         deposit.Status =
                             TransactionStatus.Pending;
@@ -497,7 +497,7 @@ namespace LonghornBank.Controllers
                         "Your investment account application " +
                         "is awaiting approval.";
                 }
-                else if (initialDeposit > 5000)
+                else if (initialDeposit >= 5000)
                 {
                     TempData["SuccessMessage"] =
                         "Your account has been created. " +

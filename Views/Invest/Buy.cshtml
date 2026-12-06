@@ -1,0 +1,89 @@
+@* The purchase form. The price shown here is the price the purchase will use. *@
+@model LonghornBank.Models.BuyStockViewModel
+
+@{
+    ViewData["Title"] = "Buy " + Model.TickerSymbol;
+}
+
+<h1>Buy @Model.StockName</h1>
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+}
+
+@* Read-only details of the stock *@
+<table class="table table-bordered">
+    <tr>
+        <th>Stock</th>
+        <td>@Model.StockName (@Model.TickerSymbol)</td>
+    </tr>
+    <tr>
+        <th>Type</th>
+        <td>@Model.TypeName</td>
+    </tr>
+    <tr>
+        <th>Current Price per Share</th>
+        <td>@Model.Price.ToString("C2")</td>
+    </tr>
+    <tr>
+        <th>Purchase Fee</th>
+        <td>@Model.PurchaseFee.ToString("C2") (charged once per purchase, from the account you pay with)</td>
+    </tr>
+</table>
+
+<form asp-action="Buy" method="post">
+
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+    @* Remembers which stock this is *@
+    <input type="hidden" asp-for="StockID" />
+
+    <div class="mb-3">
+        <label asp-for="FundingAccountID" class="form-label"></label>
+        @* Name, last four digits, and balance of each account that can pay (IRAs cannot) *@
+        <select asp-for="FundingAccountID"
+                asp-items="@((Microsoft.AspNetCore.Mvc.Rendering.SelectList)ViewBag.FundingAccounts)"
+                class="form-select">
+            <option value="">-- Choose an account --</option>
+        </select>
+        <span asp-validation-for="FundingAccountID" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Shares" class="form-label"></label>
+        <input asp-for="Shares" type="number" min="1" step="1" class="form-control" id="sharesInput" />
+        <span asp-validation-for="Shares" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="TransactionDate" class="form-label"></label>
+        <input asp-for="TransactionDate" type="date" class="form-control" />
+        <span asp-validation-for="TransactionDate" class="text-danger"></span>
+    </div>
+
+    @* A running total so the customer sees the cost before submitting (the server recalculates it) *@
+    <p><strong>Estimated total: <span id="estimatedTotal">$0.00</span></strong> (shares x price + fee)</p>
+
+    <button type="submit" class="btn btn-primary">Place Order</button>
+    <a asp-action="Browse" class="btn btn-secondary">Cancel</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        // Updates the estimated total as the customer types the number of shares
+        var pricePerShare = @Model.Price.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+        var fee = @Model.PurchaseFee.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+
+        function updateTotal() {
+            var shares = parseInt(document.getElementById("sharesInput").value, 10);
+            var total = isNaN(shares) || shares < 1 ? 0 : shares * pricePerShare + fee;
+            document.getElementById("estimatedTotal").textContent = "$" + total.toFixed(2);
+        }
+
+        document.getElementById("sharesInput").addEventListener("input", updateTotal);
+        updateTotal();
+    </script>
+}

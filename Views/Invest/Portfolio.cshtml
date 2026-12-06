@@ -1,0 +1,177 @@
+@* The portfolio detail page: status, the stock portion, the cash-value portion, and the totals *@
+@model LonghornBank.Models.PortfolioViewModel
+
+@{
+    ViewData["Title"] = "My Portfolio";
+}
+
+<h1>My Portfolio</h1>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+}
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+}
+
+@* No usable portfolio: show why and stop *@
+@if (Model.Message != null || Model.Account == null)
+{
+    <div class="alert alert-info">@Model.Message</div>
+    <a asp-controller="Accounts" asp-action="Index" class="btn btn-secondary">Back to My Accounts</a>
+    return;
+}
+
+@* ======= STATUS (shown at the top, as the project requires) ======= *@
+<p class="fs-5">
+    Portfolio status:
+    @if (Model.IsBalanced)
+    {
+        <span class="badge bg-success">Balanced</span>
+    }
+    else
+    {
+        <span class="badge bg-secondary">Unbalanced</span>
+    }
+    @if (Model.Account.IsActive == false)
+    {
+        <span class="badge bg-warning text-dark">Inactive account</span>
+    }
+</p>
+<p class="text-muted">
+    A balanced portfolio holds at least two different ordinary stocks, one index fund, and one mutual fund.
+</p>
+
+@if (Model.PricesUnavailable)
+{
+    <div class="alert alert-danger">
+        Current stock prices are temporarily unavailable. Please try again later.
+        Values that depend on prices are shown as Unavailable.
+    </div>
+}
+
+@* ======= TOTALS ======= *@
+<table class="table table-bordered w-auto">
+    <tr>
+        <th>Stock portion value</th>
+        <td>
+            @if (Model.StockValue != null) { @Model.StockValue.Value.ToString("C2") }
+            else { <span class="text-muted">Unavailable</span> }
+        </td>
+    </tr>
+    <tr>
+        <th>Cash-value portion</th>
+        <td>@Model.CashValue.ToString("C2")</td>
+    </tr>
+    <tr>
+        <th>Total portfolio value</th>
+        <td>
+            @if (Model.TotalValue != null) { <strong>@Model.TotalValue.Value.ToString("C2")</strong> }
+            else { <span class="text-muted">Unavailable</span> }
+        </td>
+    </tr>
+    <tr>
+        <th>Total fees incurred</th>
+        <td>@Model.TotalFees.ToString("C2")</td>
+    </tr>
+</table>
+
+<p>
+    <a asp-action="Browse" class="btn btn-primary">Buy Stocks</a>
+    <a asp-controller="Accounts" asp-action="Details" asp-route-id="@Model.Account.AccountID" class="btn btn-outline-primary">All Transactions</a>
+</p>
+
+@* ======= STOCK PORTION ======= *@
+<h3 class="mt-4">Stock Portion</h3>
+
+<div class="table-responsive">
+    <table class="table table-striped align-middle">
+        <thead>
+            <tr>
+                <th>Stock</th>
+                <th>Type</th>
+                <th>Purchase Date</th>
+                <th>Purchase Price</th>
+                <th>Shares Held</th>
+                <th>Current Price</th>
+                <th>Current Value</th>
+                <th>Gain / Loss</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Holdings.Any())
+            {
+                foreach (var holding in Model.Holdings)
+                {
+                    <tr>
+                        <td>@holding.StockName (@holding.TickerSymbol)</td>
+                        <td>@holding.TypeName</td>
+                        <td>@holding.PurchaseDate.ToShortDateString()</td>
+                        <td>@holding.PurchasePrice.ToString("C2")</td>
+                        <td>@holding.SharesHeld</td>
+                        <td>
+                            @if (holding.CurrentPrice != null) { @holding.CurrentPrice.Value.ToString("C2") }
+                            else { <span class="text-muted">Unavailable</span> }
+                        </td>
+                        <td>
+                            @if (holding.CurrentValue != null) { @holding.CurrentValue.Value.ToString("C2") }
+                            else { <span class="text-muted">Unavailable</span> }
+                        </td>
+                        <td>
+                            @if (holding.GainLoss != null) { @holding.GainLoss.Value.ToString("C2") }
+                            else { <span class="text-muted">Unavailable</span> }
+                        </td>
+                    </tr>
+                }
+            }
+            else
+            {
+                <tr>
+                    <td colspan="8">You do not own any stocks yet.</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@* ======= CASH-VALUE PORTION ======= *@
+<h3 class="mt-4">Cash-Value Portion</h3>
+<p>Gains from sales, fees, bonuses, and available cash. These are your most recent entries.</p>
+
+<div class="table-responsive">
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Type</th>
+                <th>Description</th>
+                <th>Amount</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.RecentCashTransactions.Any())
+            {
+                foreach (var entry in Model.RecentCashTransactions)
+                {
+                    <tr>
+                        <td>@entry.TransactionDate.ToShortDateString()</td>
+                        <td>@entry.TransactionType</td>
+                        <td>@entry.Description</td>
+                        <td>@entry.Amount.ToString("C2")</td>
+                    </tr>
+                }
+            }
+            else
+            {
+                <tr>
+                    <td colspan="4">There are no cash-value transactions yet.</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<a asp-controller="Accounts" asp-action="Index" class="btn btn-secondary">Back to My Accounts</a>

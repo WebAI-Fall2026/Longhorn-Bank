@@ -1,0 +1,94 @@
+@* The stock list: every stock with its LIVE price. The Buy button opens the purchase form. *@
+@model LonghornBank.Models.BrowseStocksViewModel
+
+@{
+    ViewData["Title"] = "Buy Stocks";
+}
+
+<h1>Buy Stocks</h1>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+}
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+}
+
+@* Why the customer cannot buy right now (no investment account, waiting for approval, and so on) *@
+@if (Model.BlockReason != null)
+{
+    <div class="alert alert-warning">
+        @Model.BlockReason
+        <a asp-controller="Accounts" asp-action="Index" class="alert-link">Go to My Accounts</a>
+    </div>
+}
+
+@* The message the project requires when no price can be retrieved *@
+@if (Model.AllPricesUnavailable)
+{
+    <div class="alert alert-danger">Current stock prices are temporarily unavailable. Please try again later.</div>
+}
+
+<p>
+    Prices come from a live web service. The $10 fee is charged once per purchase, not per share.
+    <a asp-action="Portfolio">View my portfolio</a>
+</p>
+
+<div class="table-responsive">
+    <table class="table table-striped align-middle">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Ticker</th>
+                <th>Type</th>
+                <th>Current Price</th>
+                <th>Fee</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Rows.Any())
+            {
+                foreach (var row in Model.Rows)
+                {
+                    <tr>
+                        <td>@row.StockName</td>
+                        <td>@row.TickerSymbol</td>
+                        <td>@row.TypeName</td>
+                        <td>
+                            @if (row.Price != null)
+                            {
+                                @row.Price.Value.ToString("C2")
+                            }
+                            else
+                            {
+                                <span class="text-muted">Unavailable</span>
+                            }
+                        </td>
+                        <td>@row.PurchaseFee.ToString("C2")</td>
+                        <td>
+                            @* Buying needs a live price and an approved investment account *@
+                            @if (row.Price != null && Model.BlockReason == null)
+                            {
+                                <a asp-action="Buy" asp-route-id="@row.StockID" class="btn btn-primary btn-sm">Buy</a>
+                            }
+                            else
+                            {
+                                <button type="button" class="btn btn-primary btn-sm" disabled>Buy</button>
+                            }
+                        </td>
+                    </tr>
+                }
+            }
+            else
+            {
+                <tr>
+                    <td colspan="6">There are no stocks available.</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
