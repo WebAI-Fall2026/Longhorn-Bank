@@ -17,16 +17,16 @@ namespace LonghornBank.Seeding
             AddPurchase(context, 2290000024, "AAPL", 13, 14, new DateTime(2026, 4, 1), 145.03m, 10);
             // GME bought by cbaker@freezing.co.uk, funded by sheet transaction 15 (paid from account 2290000024)
             AddPurchase(context, 2290000024, "GME", 15, 16, new DateTime(2026, 4, 3), 321.36m, 5);
-            // FLCEX bought by cbaker@freezing.co.uk, funded by sheet transaction 17 (paid from account 2290000024)
-            AddPurchase(context, 2290000024, "FLCEX", 17, 18, new DateTime(2026, 4, 28), 18.1m, 2);
+            // FELC (was FLCEX) bought by cbaker@freezing.co.uk, funded by sheet transaction 17 (paid from account 2290000024)
+            AddPurchase(context, 2290000024, "FELC", 17, 18, new DateTime(2026, 4, 28), 18.1m, 2);
             // AAPL bought by mb@aool.com, funded by sheet transaction 19 (paid from account 2290000009)
             AddPurchase(context, 2290000009, "AAPL", 19, 20, new DateTime(2026, 3, 5), 100m, 2);
             // GOOG bought by mb@aool.com, funded by sheet transaction 21 (paid from account 2290000009)
             AddPurchase(context, 2290000009, "GOOG", 21, 22, new DateTime(2026, 3, 6), 80m, 2);
             // SPY bought by mb@aool.com, funded by sheet transaction 23 (paid from account 2290000009)
             AddPurchase(context, 2290000009, "SPY", 23, 24, new DateTime(2026, 3, 7), 300m, 1);
-            // FLCEX bought by mb@aool.com, funded by sheet transaction 25 (paid from account 2290000009)
-            AddPurchase(context, 2290000009, "FLCEX", 25, 26, new DateTime(2026, 3, 8), 15m, 1);
+            // FELC (was FLCEX) bought by mb@aool.com, funded by sheet transaction 25 (paid from account 2290000009)
+            AddPurchase(context, 2290000009, "FELC", 25, 26, new DateTime(2026, 3, 8), 15m, 1);
             // AAPL bought by mb@aool.com, funded by sheet transaction 27 (paid from account 2290000009)
             AddPurchase(context, 2290000009, "AAPL", 27, 28, new DateTime(2026, 3, 8), 150m, 1);
 

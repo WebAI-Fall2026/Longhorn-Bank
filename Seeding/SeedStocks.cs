@@ -33,7 +33,9 @@ namespace LonghornBank.Seeding
             AddStock(context, "DIA", "Dow Jones Industrial Average Index Fund", "Index Fund");
             AddStock(context, "SPY", "S&P 500 Index Fund", "Index Fund");
             AddStock(context, "BEN", "Franklin Resources, Inc.", "Ordinary");
-            AddStock(context, "FLCEX", "Fidelity Large Cap Core Enhanced Index Fund", "Mutual Fund");
+            // FELC replaces FLCEX (the supplied ticker no longer returns a price). The instructor asked for the ticker
+            // only to change; the name and the Mutual Fund type stay as supplied.
+            AddStock(context, "FELC", "Fidelity Large Cap Core Enhanced Index Fund", "Mutual Fund");
             AddStock(context, "GME", "Gamestop Corp.", "Ordinary");
 
             context.SaveChanges();

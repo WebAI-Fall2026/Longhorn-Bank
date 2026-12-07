@@ -270,7 +270,37 @@ namespace LonghornBank.Controllers
             }
 
             // Email the customer after the decision and balance changes are saved.
-            string body = $"Your dispute #{dispute.DisputeID} was {statusText.ToLowerInvariant()}.";
+            string customerName = String.IsNullOrWhiteSpace(dispute.SubmittedBy?.FirstName)
+                ? "Customer"
+                : dispute.SubmittedBy!.FirstName;
+
+            // One plain sentence saying what the decision means for the transaction
+            string decisionLine;
+
+            if (decision == DisputeStatus.Rejected)
+            {
+                decisionLine = "We reviewed your request and made no changes to the transaction.";
+            }
+            else if (decision == DisputeStatus.Adjusted)
+            {
+                decisionLine = "The transaction amount was adjusted to " +
+                    (dispute.AdjustedAmount ?? 0m).ToString("C2") + ".";
+            }
+            else if (reverseTransaction)
+            {
+                decisionLine = "The transaction was removed from your account, as you requested.";
+            }
+            else
+            {
+                decisionLine = "The transaction amount was changed to " +
+                    Math.Abs(transaction.Amount).ToString("C2") + ", as you requested.";
+            }
+
+            string body =
+                "Hello " + customerName + ",\n\n" +
+                "Your dispute #" + dispute.DisputeID + " about transaction #" + transaction.TransactionID +
+                " (" + transaction.TransactionType + ", " + transaction.TransactionDate.ToShortDateString() + ")" +
+                " was " + statusText.ToLowerInvariant() + ".\n\n" + decisionLine;
 
             if (dispute.AdminComments != null)
             {
@@ -281,6 +311,8 @@ namespace LonghornBank.Controllers
             {
                 body += "\n\n" + purchaseNote;
             }
+
+            body += "\n\nThank you for banking with Longhorn Bank & Trust.";
 
             await _email.SendAsync(
                 dispute.SubmittedBy?.Email,
