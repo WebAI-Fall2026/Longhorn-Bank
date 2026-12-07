@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using LonghornBank.DAL;
 using LonghornBank.Models;
 using LonghornBank.Services;
+using LonghornBank.Utilities;
 
 namespace LonghornBank.Controllers
 {
@@ -49,6 +50,7 @@ namespace LonghornBank.Controllers
                     .ThenInclude(s => s.StockType)
                 .Include(p => p.SaleAllocations)
                 .Where(p => accountIDs.Contains(p.AccountID))
+                .WhereFundingNotReversed()   // shares from reversed purchases are not owned any more
                 .ToList();
 
             // Get the live price of every stock that is still owned, all at once

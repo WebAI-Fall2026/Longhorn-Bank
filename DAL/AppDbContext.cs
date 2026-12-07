@@ -59,6 +59,13 @@ namespace LonghornBank.DAL
                 .WithOne(t => t.StockPurchase)
                 .HasForeignKey<StockPurchase>(sp => sp.FundingTransactionID);
 
+            // StockPurchase <-> Transaction (the fee) is also ONE-TO-ONE and optional.
+            // It is a second, different link between the same two classes, so it is spelled out too.
+            builder.Entity<StockPurchase>()
+                .HasOne(sp => sp.FeeTransaction)
+                .WithOne()
+                .HasForeignKey<StockPurchase>(sp => sp.FeeTransactionID);
+
             // ---- Turn off cascading deletes for OUR tables ----
             // By default, deleting a parent row silently deletes its children. SQL Server also
             // refuses some of our relationships because there would be several cascade paths

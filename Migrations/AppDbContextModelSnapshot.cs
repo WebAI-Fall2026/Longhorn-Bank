@@ -298,6 +298,9 @@ namespace LonghornBank.Migrations
                     b.Property<int>("AccountID")
                         .HasColumnType("int");
 
+                    b.Property<int?>("FeeTransactionID")
+                        .HasColumnType("int");
+
                     b.Property<int>("FundingTransactionID")
                         .HasColumnType("int");
 
@@ -316,6 +319,10 @@ namespace LonghornBank.Migrations
                     b.HasKey("StockPurchaseID");
 
                     b.HasIndex("AccountID");
+
+                    b.HasIndex("FeeTransactionID")
+                        .IsUnique()
+                        .HasFilter("[FeeTransactionID] IS NOT NULL");
 
                     b.HasIndex("FundingTransactionID")
                         .IsUnique();
@@ -603,6 +610,11 @@ namespace LonghornBank.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("LonghornBank.Models.Transaction", "FeeTransaction")
+                        .WithOne()
+                        .HasForeignKey("LonghornBank.Models.StockPurchase", "FeeTransactionID")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("LonghornBank.Models.Transaction", "FundingTransaction")
                         .WithOne("StockPurchase")
                         .HasForeignKey("LonghornBank.Models.StockPurchase", "FundingTransactionID")
@@ -616,6 +628,8 @@ namespace LonghornBank.Migrations
                         .IsRequired();
 
                     b.Navigation("Account");
+
+                    b.Navigation("FeeTransaction");
 
                     b.Navigation("FundingTransaction");
 

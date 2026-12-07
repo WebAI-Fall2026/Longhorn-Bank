@@ -1,4 +1,5 @@
 using System.Data;
+using System.Text.RegularExpressions;
 
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -30,7 +31,7 @@ namespace LonghornBank.Controllers
 
         // Load the admin dispute list with the details used by the view.
         [HttpGet]
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(bool showAll = false)
         {
             List<Dispute> disputes = await _context.Disputes
                 .Include(d => d.SubmittedBy)
@@ -41,9 +42,14 @@ namespace LonghornBank.Controllers
                     .ThenInclude(t => t.StockPurchase)
                 .Include(d => d.Transaction)
                     .ThenInclude(t => t.SaleAllocations)
+                // By default only disputes still waiting for a decision are shown.
+                // ?showAll=true shows every dispute ever made.
+                .Where(d => showAll || d.DisputeStatus == DisputeStatus.Submitted)
                 .OrderBy(d => d.DisputeStatus)
                 .ThenBy(d => d.DisputeID)
                 .ToListAsync();
+
+            ViewBag.ShowAll = showAll;
 
             return View(disputes);
         }
@@ -74,6 +80,14 @@ namespace LonghornBank.Controllers
                 .Include(d => d.SubmittedBy)
                 .Include(d => d.Transaction)
                     .ThenInclude(t => t.Account)
+                // The exact purchase this transaction paid for (StockPurchase.FundingTransactionID),
+                // and any shares already sold from it
+                .Include(d => d.Transaction)
+                    .ThenInclude(t => t.StockPurchase)
+                        .ThenInclude(p => p!.SaleAllocations)
+                // Sale allocations that point at this transaction (it recorded the cash from a sale)
+                .Include(d => d.Transaction)
+                    .ThenInclude(t => t.SaleAllocations)
                 .FirstOrDefaultAsync(d => d.DisputeID == id);
 
             if (dispute == null)
@@ -98,6 +112,50 @@ namespace LonghornBank.Controllers
             if (changesTransaction && transaction.Status == TransactionStatus.Reversed)
             {
                 TempData["Error"] = "That transaction has already been reversed.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            // STOCK SAFETY RULES for an accepted removal.
+            // The purchase is found through the exact link StockPurchase.FundingTransactionID
+            // (never by matching ticker, price, amount, or date). The account that paid may be a
+            // different account from the investment account that holds the shares.
+            StockPurchase? purchase = transaction.StockPurchase;
+
+            if (reverseTransaction)
+            {
+                // This transaction recorded the cash from a stock SALE. Taking that cash back while the
+                // shares stay sold would leave the books wrong, so it is not reversed here.
+                if (transaction.SaleAllocations.Any())
+                {
+                    TempData["Error"] =
+                        "This transaction records the cash from a stock sale, so it cannot be reversed here " +
+                        "(the shares would stay sold). No changes were made. You can reject this dispute.";
+                    return RedirectToAction(nameof(Index));
+                }
+
+                // Some shares from this purchase were already sold (their sale history is first-in, first-out).
+                // The supplied rules do not say whether an earlier sale should be undone or only the
+                // unsold shares reversed, so a partial or cash-only reversal is blocked instead of guessing.
+                if (purchase != null && purchase.SaleAllocations.Any())
+                {
+                    TempData["Error"] =
+                        "Some shares from this stock purchase were already sold, so it cannot be reversed. " +
+                        "The project rules do not say how to undo an earlier sale, so nothing was changed. " +
+                        "You can reject this dispute.";
+                    return RedirectToAction(nameof(Index));
+                }
+            }
+
+            // An accepted or adjusted AMOUNT change is also blocked on stock-linked cash. Changing the
+            // cash of a purchase (or of a sale) while the shares stay the same would leave the account
+            // and the portfolio out of step with each other.
+            if (changesTransaction && !reverseTransaction &&
+                (purchase != null || transaction.SaleAllocations.Any()))
+            {
+                TempData["Error"] =
+                    "This transaction is part of a stock purchase or sale, so its amount cannot be changed here " +
+                    "(the shares would not change). No changes were made. You can reject this dispute, " +
+                    "or the customer can ask for the purchase to be removed instead.";
                 return RedirectToAction(nameof(Index));
             }
 
@@ -196,6 +254,21 @@ namespace LonghornBank.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
+            // When a stock purchase was reversed, tell the admin and the customer exactly what happened.
+            // The reversal refunded the purchase cost to the account that paid. The shares left the portfolio
+            // because their funding transaction is now Reversed. The separate purchase fee is not linked to
+            // the purchase, so it was not refunded.
+            string purchaseNote = "";
+
+            if (reverseTransaction && purchase != null)
+            {
+                purchaseNote =
+                    "The stock purchase was reversed: " + Math.Abs(transaction.Amount).ToString("C2") +
+                    " was returned to " + transaction.Account.AccountName + " and " + purchase.Quantity +
+                    " share" + (purchase.Quantity == 1 ? "" : "s") +
+                    " were removed from the portfolio. The purchase fee was not refunded.";
+            }
+
             // Email the customer after the decision and balance changes are saved.
             string body = $"Your dispute #{dispute.DisputeID} was {statusText.ToLowerInvariant()}.";
 
@@ -204,13 +277,19 @@ namespace LonghornBank.Controllers
                 body += "\n\nAdmin comments: " + dispute.AdminComments;
             }
 
+            if (purchaseNote != "")
+            {
+                body += "\n\n" + purchaseNote;
+            }
+
             await _email.SendAsync(
                 dispute.SubmittedBy?.Email,
                 "Dispute " + statusText.ToLowerInvariant(),
                 body);
 
             TempData["Success"] =
-                $"Dispute #{dispute.DisputeID} was {statusText.ToLowerInvariant()}.";
+                $"Dispute #{dispute.DisputeID} was {statusText.ToLowerInvariant()}." +
+                (purchaseNote == "" ? "" : " " + purchaseNote);
 
             return RedirectToAction(nameof(Index));
         }
@@ -254,12 +333,15 @@ namespace LonghornBank.Controllers
                 }
             }
 
-            string prefix = $"Dispute {decision}: ";
+            // Only the LATEST dispute label is kept (Q&A 79). An older "Dispute Adjusted:" or
+            // "Dispute Accepted:" label is removed first, so labels never pile up.
+            string description = Regex.Replace(
+                transaction.Description ?? "",
+                @"^Dispute (Accepted|Adjusted|Rejected):\s*",
+                "",
+                RegexOptions.IgnoreCase);
 
-            if (transaction.Description?.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) != true)
-            {
-                transaction.Description = (prefix + transaction.Description).TrimEnd();
-            }
+            transaction.Description = ("Dispute " + decision + ": " + description).TrimEnd();
         }
 
         // Preserve the direction of a transfer when its amount changes.

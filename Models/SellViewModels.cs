@@ -80,5 +80,19 @@ namespace LonghornBank.Models
         public int SharesRemaining { get; set; }
         public decimal GainLoss { get; set; }
         public decimal NetProfit { get; set; }
+
+        // The cost of the shares being sold, taken from the OLDEST purchases first (FIFO)
+        public decimal FifoCost { get; set; }
+
+        // Which purchases the shares come from (shown on the summary screen)
+        public List<SellAllocationRow> Allocations { get; set; } = new List<SellAllocationRow>();
+    }
+
+    // One purchase that part of a sale is taken from
+    public class SellAllocationRow
+    {
+        public DateTime PurchaseDate { get; set; }
+        public decimal PurchasePrice { get; set; }
+        public int Shares { get; set; }
     }
 }

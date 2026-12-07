@@ -82,20 +82,22 @@
     <h4>AI Dispute-Writing Assistant (Optional)</h4>
 
     <p class="text-muted">
-        Describe the issue in your own words, and Gemini can help draft your dispute comments.
-        Review and edit the draft before submitting.
+        Describe the issue in your own words, and the assistant can help draft your dispute comments.
+        This step is optional: you can skip it and write your comments below.
     </p>
 
     <div class="mb-3">
         <label asp-for="AIExplanation" class="form-label"></label>
         <textarea asp-for="AIExplanation" id="aiExplanation"
                   rows="3" maxlength="1000" class="form-control"
-                  placeholder="For example: I was charged twice for the same purchase..."></textarea>
+                  placeholder="Describe what happened in your own words"></textarea>
+        @* Example text only. It is NOT filled in for the customer. *@
+        <div class="form-text">Example: The ATM gave me $40, but my account shows a $50 withdrawal.</div>
         <span asp-validation-for="AIExplanation" class="text-danger"></span>
     </div>
 
     <button type="button" id="generateDraftButton" class="btn btn-outline-primary">
-        Help Me Write
+        Help me draft my explanation
     </button>
 
     <span id="aiLoading" class="ms-2" style="display:none;">
@@ -105,8 +107,9 @@
     <div id="aiError" class="text-danger mt-2" role="alert"></div>
 
     <div id="aiDraftNotice" class="alert alert-info mt-3" style="display:none;">
-        <strong>AI-generated draft:</strong>
-        Review and edit these comments before submitting your dispute.
+        <strong>AI-generated draft</strong>
+        <div>Review and edit this before submitting.</div>
+        <button type="button" id="discardDraftButton" class="btn btn-sm btn-outline-secondary mt-2">Discard draft</button>
     </div>
 
     @* FIELD 3: Final customer comments, editable by customer *@
@@ -130,6 +133,15 @@
     <partial name="_ValidationScriptsPartial" />
 
     <script>
+        // The customer's own comments from before a draft was inserted (restored by "Discard draft")
+        let previousComments = "";
+
+        // Discard draft: put back what the customer had and hide the notice
+        document.getElementById("discardDraftButton").addEventListener("click", function () {
+            document.getElementById("CustomerComments").value = previousComments;
+            document.getElementById("aiDraftNotice").style.display = "none";
+        });
+
         document.getElementById("generateDraftButton").addEventListener("click", async function () {
             const button = this;
             const explanation = document.getElementById("aiExplanation").value;
@@ -141,6 +153,10 @@
             const notice = document.getElementById("aiDraftNotice");
 
             error.textContent = "";
+
+            // If a draft is already showing, remember that, so Discard still restores the
+            // customer's own text (and not an earlier draft)
+            const draftWasShowing = notice.style.display === "block";
             notice.style.display = "none";
 
             if (explanation.trim() === "") {
@@ -175,6 +191,13 @@
                     throw new Error(result.message || "Unable to generate a draft.");
                 }
 
+                // Keep what the customer had typed, so the draft can be discarded
+                if (!draftWasShowing) {
+                    previousComments = document.getElementById("CustomerComments").value;
+                }
+
+                // The draft only fills in the comments box. It never changes the amount, the delete
+                // choice, or the transaction, and it never submits the dispute.
                 document.getElementById("CustomerComments").value = result.draft;
                 notice.style.display = "block";
             }

@@ -17,7 +17,7 @@
         <td>@Model.SaleDate!.Value.ToShortDateString()</td>
     </tr>
     <tr>
-        <th>Price per share</th>
+        <th>Price per share (current quote)</th>
         <td>@Model.Price.ToString("C2")</td>
     </tr>
     <tr>
@@ -29,32 +29,58 @@
         <td>@Model.SharesRemaining</td>
     </tr>
     <tr>
-        <th>Value of the shares sold</th>
+        <th>Sale proceeds (shares &times; price)</th>
         <td>@Model.Proceeds.ToString("C2")</td>
+    </tr>
+    <tr>
+        <th>FIFO cost of the shares sold (oldest purchases first)</th>
+        <td>@Model.FifoCost.ToString("C2")</td>
     </tr>
     <tr>
         <th>Sale fee</th>
         <td>@Model.SaleFee.ToString("C2")</td>
     </tr>
     <tr>
-        <th>Net cash added to your cash value</th>
+        <th>Cash added to your investment account (proceeds &minus; fee)</th>
         <td>@Model.NetCash.ToString("C2")</td>
     </tr>
     <tr>
-        <th>Gain or loss compared with what you paid</th>
-        <td>@Model.GainLoss.ToString("C2")</td>
-    </tr>
-    <tr>
-        <th>Net profit after the fee</th>
+        <th>Profit or loss after the sale fee (proceeds &minus; FIFO cost &minus; fee)</th>
         <td><strong>@Model.NetProfit.ToString("C2")</strong></td>
     </tr>
 </table>
 
-@* Confirm sends the same stock, shares, and date back; the server checks everything again before selling *@
+@* Which purchases the shares are taken from (oldest first). The cost above is the total of these rows. *@
+<h5>Shares sold come from these purchases</h5>
+<table class="table table-sm w-auto">
+    <thead>
+        <tr>
+            <th>Purchase date</th>
+            <th>Purchase price</th>
+            <th>Shares sold</th>
+            <th>Cost</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var allocation in Model.Allocations)
+        {
+            <tr>
+                <td>@allocation.PurchaseDate.ToShortDateString()</td>
+                <td>@allocation.PurchasePrice.ToString("C2")</td>
+                <td>@allocation.Shares</td>
+                <td>@((allocation.Shares * allocation.PurchasePrice).ToString("C2"))</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@* Confirm sends the same stock, shares, date, and FIFO cost back. The server uses the same displayed
+   price and rechecks everything; if the shares sold would be different, it sells nothing. *@
 <form asp-action="Confirm" method="post" class="d-inline">
     <input type="hidden" name="StockID" value="@Model.StockID" />
     <input type="hidden" name="Shares" value="@Model.Shares" />
     <input type="hidden" name="SaleDate" value="@Model.SaleDate.Value.ToString("yyyy-MM-dd")" />
+    <input type="hidden" name="FifoCost" value="@Model.FifoCost.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)" />
     <button type="submit" class="btn btn-primary">Confirm Sale</button>
 </form>
 

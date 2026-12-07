@@ -43,6 +43,13 @@ namespace LonghornBank.Models
         public int FundingTransactionID { get; set; }
         public Transaction FundingTransaction { get; set; } = null!;
 
+        // The separate FEE transaction charged for this purchase. This exact link means a fee can be
+        // found (and shown as reversed if it is reversed) without guessing from amounts or dates.
+        // It is empty only for purchases created before this link existed.
+        [Display(Name = "Fee Transaction")]
+        public int? FeeTransactionID { get; set; }
+        public Transaction? FeeTransaction { get; set; }
+
         // Sales that took shares from this purchase (empty for now: no sales in the seed data)
         public ICollection<SaleAllocation> SaleAllocations { get; set; } = new List<SaleAllocation>();
     }

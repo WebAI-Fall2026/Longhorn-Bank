@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Identity;
 using LonghornBank.DAL;
 using LonghornBank.Models;
 using LonghornBank.Services;
+using LonghornBank.Utilities;
 
 // Create the web application builder
 var builder = WebApplication.CreateBuilder(args);
@@ -14,7 +15,11 @@ var builder = WebApplication.CreateBuilder(args);
 // PART 1: CONFIGURE MVC
 // ==========================================
 
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews(options =>
+{
+    // Runs before every action: stops a customer whose profile is DISABLED from changing their accounts
+    options.Filters.Add<DisabledCustomerFilter>();
+});
 builder.Services.AddRazorPages();
 
 // ==========================================
@@ -105,6 +110,11 @@ app.UseRouting();
 
 // Identify the logged-in user
 app.UseAuthentication();
+
+// A terminated employee or admin (IsActive = false) is signed out and shown an explanation page,
+// so they cannot use the staff area even with the right password. This must come right after
+// UseAuthentication, because it needs to know who is logged in.
+app.UseMiddleware<AccountStatusMiddleware>();
 
 // Check user permissions
 app.UseAuthorization();

@@ -21,11 +21,27 @@
     </div>
 }
 
-<p>Total disputes: @Model.Count()</p>
+@{
+    bool showAll = ViewBag.ShowAll == true;
+}
+
+@* Resolved disputes are hidden at first. This link switches between the two lists. *@
+<p>
+    @(showAll ? "All disputes ever made" : "Disputes waiting for a decision"): <strong>@Model.Count()</strong>
+    &nbsp;
+    @if (showAll)
+    {
+        <a asp-action="Index" asp-route-showAll="false" class="btn btn-outline-primary btn-sm">Show only submitted disputes</a>
+    }
+    else
+    {
+        <a asp-action="Index" asp-route-showAll="true" class="btn btn-outline-primary btn-sm">View all disputes</a>
+    }
+</p>
 
 @if (!Model.Any())
 {
-    <p>There are no disputes to display.</p>
+    <p>@(showAll ? "There are no disputes to display." : "There are no submitted disputes waiting for a decision.")</p>
 }
 else
 {
@@ -35,7 +51,7 @@ else
                 <tr>
                     <th>Dispute ID</th>
                     <th>Transaction</th>
-                    <th>Submitted By</th>
+                    <th>Customer</th>
                     <th>Customer Comments</th>
                     <th>Correct Amount</th>
                     <th>Delete Requested</th>
@@ -69,12 +85,24 @@ else
                                 <br />
 
                                 Date:
-                                @dispute.Transaction?.TransactionDate
-                                    .ToShortDateString()
+                                @(dispute.Transaction?.TransactionDate.ToShortDateString())
+
+                                <br />
+
+                                Description:
+                                @dispute.Transaction?.Description
                             </small>
                         </td>
 
-                        <td>@dispute.SubmittedBy?.Email</td>
+                        <td>
+                            @dispute.SubmittedBy?.FirstName @dispute.SubmittedBy?.LastName
+                            <br />
+                            <small>
+                                @dispute.SubmittedBy?.Email
+                                <br />
+                                Account number: @dispute.Transaction?.Account?.AccountNumber
+                            </small>
+                        </td>
 
                         <td>@dispute.CustomerComments</td>
 

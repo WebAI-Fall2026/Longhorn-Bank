@@ -74,8 +74,15 @@ else
                 <th>Account Name</th>
                 <th>Account Type</th>
                 <th>Balance</th>
-                <th>Active</th>
-                <th>Approval Status</th>
+                @if (User.IsInRole("Customer"))
+                {
+                    <th>Status</th>
+                }
+                else
+                {
+                    <th>Active</th>
+                    <th>Approval Status</th>
+                }
 
                 @if (!User.IsInRole("Customer"))
                 {
@@ -112,8 +119,47 @@ else
                             @Html.DisplayFor(modelItem => item.Balance)
                         </td>
 
-                        <td>@(item.IsActive ? "Yes" : "No")</td>
-                        <td>@item.ApprovalStatus</td>
+                        @if (User.IsInRole("Customer"))
+                        {
+                            @* Plain-language status. Approval (investment accounts only) and activation are
+                               kept separate. Every status has TEXT as well as a color. *@
+                            bool isInvestment = item.AccountType == LonghornBank.Models.AccountType.Investment;
+
+                            <td>
+                                @if (isInvestment && item.ApprovalStatus == LonghornBank.Models.ApprovalStatus.Pending)
+                                {
+                                    <span class="badge bg-warning text-dark">Pending approval</span>
+                                    <span class="small">&mdash; You can buy stocks after an admin approves this account.</span>
+                                }
+                                else if (isInvestment && item.ApprovalStatus == LonghornBank.Models.ApprovalStatus.Rejected)
+                                {
+                                    <span class="badge bg-danger">Application rejected</span>
+                                    <span class="small">&mdash; This investment account was not approved, so you cannot buy stocks with it.</span>
+                                }
+                                else if (item.IsActive == false)
+                                {
+                                    if (isInvestment)
+                                    {
+                                        <span class="badge bg-success">Approved</span>
+                                    }
+                                    <span class="badge bg-secondary">Inactive</span>
+                                    <span class="small">&mdash; You can still view your balance and transaction history.</span>
+                                }
+                                else
+                                {
+                                    if (isInvestment)
+                                    {
+                                        <span class="badge bg-success">Approved</span>
+                                    }
+                                    <span class="badge bg-success">Active</span>
+                                }
+                            </td>
+                        }
+                        else
+                        {
+                            <td>@(item.IsActive ? "Yes" : "No")</td>
+                            <td>@item.ApprovalStatus</td>
+                        }
 
                         @if (!User.IsInRole("Customer"))
                         {
@@ -175,7 +221,7 @@ else
             else
             {
                 <tr>
-                    <td colspan="@(User.IsInRole("Customer") ? 7 : 10)">
+                    <td colspan="@(User.IsInRole("Customer") ? 6 : 10)">
                         No accounts found.
                     </td>
                 </tr>

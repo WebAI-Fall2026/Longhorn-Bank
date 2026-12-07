@@ -69,11 +69,13 @@ namespace LonghornBank.Controllers
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> ProcessInvestmentAccounts()
         {
-            // Only active, approved investment accounts can receive a bonus.
+            // Approved investment accounts can receive a bonus whether they are active or inactive:
+            // the Q&A (38) says an inactive investment account still gets the bonus when it is balanced.
             var eligiblePurchases = _context.StockPurchases.Where(lot =>
                 lot.Account.AccountType == AccountType.Investment &&
-                lot.Account.ApprovalStatus == ApprovalStatus.Approved &&
-                lot.Account.IsActive);
+                lot.Account.ApprovalStatus == ApprovalStatus.Approved)
+                // Shares from a reversed purchase are no longer owned, so they never count toward a bonus.
+                .WhereFundingNotReversed();
 
             // Fetch quotes before opening the database transaction.
             List<string> tickers = await eligiblePurchases

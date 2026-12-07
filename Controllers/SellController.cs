@@ -280,11 +280,22 @@ namespace LonghornBank.Controllers
 
             // Fill in the summary numbers
             model.Proceeds = plan.Proceeds;
+            model.FifoCost = plan.CostBasis;                  // cost of the shares being sold, oldest purchases first
             model.SaleFee = plan.Fee;
-            model.NetCash = plan.Proceeds - plan.Fee;
+            model.NetCash = plan.Proceeds - plan.Fee;          // cash added: the cost is NOT subtracted from cash
             model.SharesRemaining = plan.SharesHeld - plan.SharesSold;
             model.GainLoss = plan.Proceeds - plan.CostBasis;
-            model.NetProfit = model.GainLoss - plan.Fee;
+            model.NetProfit = plan.Proceeds - plan.CostBasis - plan.Fee;   // profit or loss AFTER the sale fee
+
+            // The purchases (oldest first) the shares will come from, shown on the summary screen
+            model.Allocations = plan.Allocations
+                .Select(a => new SellAllocationRow
+                {
+                    PurchaseDate = a.Lot.PurchaseDate,
+                    PurchasePrice = a.Lot.PurchasePrice,
+                    Shares = a.Shares
+                })
+                .ToList();
 
             return View("Summary", model);
         }
@@ -345,6 +356,15 @@ namespace LonghornBank.Controllers
                             "Your available cash and sale proceeds could not cover the sale fee.");
                     }
                     ModelState.AddModelError("", error ?? "This sale cannot be completed.");
+                    return View("Order", model);
+                }
+
+                // The sale must use the SAME shares (oldest first) that the summary screen showed.
+                // If the holdings changed since then, nothing is sold and the customer reviews again.
+                if (Math.Round(plan.CostBasis, 2) != Math.Round(model.FifoCost, 2))
+                {
+                    dbTransaction.Rollback();
+                    ModelState.AddModelError("", "Your holdings changed after you reviewed this sale, so nothing was sold. Please review the sale again.");
                     return View("Order", model);
                 }
 
@@ -460,7 +480,8 @@ namespace LonghornBank.Controllers
                 .AsNoTracking()
                 .Include(p => p.Stock)
                 .Include(p => p.SaleAllocations)
-                .Where(p => p.AccountID == investmentAccountID);
+                .Where(p => p.AccountID == investmentAccountID)
+                .WhereFundingNotReversed();   // reversed purchases cannot be sold
 
             if (stockID != null)
             {

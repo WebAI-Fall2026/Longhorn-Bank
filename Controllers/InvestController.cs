@@ -291,6 +291,7 @@ if (total > payingAccount.Balance)
                 purchase.AccountID = investment.AccountID;
                 purchase.StockID = stock.StockID;
                 purchase.FundingTransaction = withdrawal;
+                purchase.FeeTransaction = feeTransaction;   // the exact fee transaction for this purchase
                 purchase.PurchaseDate = date;
                 purchase.PurchasePrice = price;
                 purchase.Quantity = shares;
@@ -366,6 +367,8 @@ if (total > payingAccount.Balance)
                 .Include(p => p.Stock)
                     .ThenInclude(s => s.StockType)
                 .Include(p => p.SaleAllocations)
+                .Include(p => p.FundingTransaction)
+                .Include(p => p.FeeTransaction)
                 .Where(p => p.AccountID == investment.AccountID)
                 .OrderBy(p => p.PurchaseDate)
                 .ThenBy(p => p.StockPurchaseID)
@@ -373,8 +376,11 @@ if (total > payingAccount.Balance)
 
             // Shares still owned from a purchase = shares bought minus shares sold from it.
             // A purchase that is completely sold (0 left) is no longer shown.
+            // A purchase whose funding transaction was REVERSED by an accepted dispute is not owned any more.
+            // Its row stays as history, and its fee is still counted in the total fees below.
             List<StockPurchase> heldLots = lots
-                .Where(p => p.Quantity - p.SaleAllocations.Sum(a => a.SharesSold) > 0)
+                .Where(p => p.FundingTransaction.Status != TransactionStatus.Reversed
+                    && p.Quantity - p.SaleAllocations.Sum(a => a.SharesSold) > 0)
                 .ToList();
 
             // Live prices for the stocks still owned
@@ -423,13 +429,22 @@ if (total > payingAccount.Balance)
             }
 
             // Fees paid = the purchase fee for every purchase ever made in this account (even ones that
-            // were later sold) plus any sale fees taken from the cash-value
-            decimal purchaseFees = lots.Sum(p => p.Stock.PurchaseFee);
+            // were later sold or reversed: the fee was paid and is not refunded) plus any sale fees
+            // taken from the cash-value
+            // For a purchase with an exact fee link, use the ACTUAL fee transaction: a fee that was
+            // reversed no longer counts as paid. A purchase without the link (made before the link
+            // existed) uses the stock's standard purchase fee.
+            decimal purchaseFees = lots.Sum(p => p.FeeTransaction == null
+                ? p.Stock.PurchaseFee
+                : (p.FeeTransaction.Status == TransactionStatus.Reversed
+                    ? 0m
+                    : Math.Abs(p.FeeTransaction.Amount)));
 
             decimal saleFees = _context.Transactions
                 .Where(t => t.AccountID == investment.AccountID
                     && t.TransactionType == TransactionType.Fee
                     && t.Description != null
+                    && t.Status != TransactionStatus.Reversed   // a reversed sale fee no longer counts
                     && t.Description.StartsWith("Fee for sale of"))
                 .Sum(t => -t.Amount);
 

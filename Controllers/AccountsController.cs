@@ -441,7 +441,7 @@ namespace LonghornBank.Controllers
                 // CALCULATE THE STARTING BALANCE
                 // ==========================================
 
-                // Deposits greater than $5,000 require approval
+                // Deposits of $5,000 or more require approval
                 // Pending deposits are not available to spend
                 if (initialDeposit >= 5000)
                 {
