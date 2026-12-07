@@ -61,6 +61,18 @@
     </div>
 }
 
+@* ======= END-OF-PERIOD PROCESSING (admins only) ======= *@
+@if (User.IsInRole("Admin"))
+{
+    <h3 class="mt-4">End-of-Period Processing</h3>
+
+    @* The browser asks "Are you sure?" first, because every balanced portfolio gets its bonus immediately *@
+    <form asp-controller="InvestmentProcessing" asp-action="Process" method="post"
+          onsubmit="return confirm('Process all investment accounts now? Every balanced portfolio receives its 10% bonus immediately.');">
+        <button type="submit" class="btn btn-primary">Process Investment Accounts</button>
+    </form>
+}
+
 @* ======= TOOLS (admins and employees) ======= *@
 <h3 class="mt-4">Tools</h3>
 
