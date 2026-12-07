@@ -117,6 +117,12 @@ else
 
                         <td>
                             @Html.DisplayFor(modelItem => item.Balance)
+
+                            @if (User.IsInRole("Customer") &&
+                                item.AccountType == LonghornBank.Models.AccountType.Investment)
+                            {
+                                <small class="d-block text-muted">Cash balance</small>
+                            }
                         </td>
 
                         @if (User.IsInRole("Customer"))
