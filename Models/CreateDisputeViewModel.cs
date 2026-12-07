@@ -1,3 +1,4 @@
+
 using System.ComponentModel.DataAnnotations;
 
 namespace LonghornBank.Models
@@ -15,33 +16,35 @@ namespace LonghornBank.Models
 
         // ---------- Read-only summary shown at the top of the form ----------
         // These are only for display. The controller fills them in from the database every time.
-        // They are nullable (string?) on purpose: if they were not, MVC would treat the missing
-        // values in the posted form as validation errors.
         public TransactionType TransactionType { get; set; }
         public DateTime TransactionDate { get; set; }
         public decimal Amount { get; set; }
         public string? AccountName { get; set; }
-        public string? AccountNumberMasked { get; set; }   // only the last four digits are shown
+        public string? AccountNumberMasked { get; set; }
         public string? Description { get; set; }
 
-        // ---------- The three fields the customer must fill in (all required) ----------
+        // ---------- The three fields the customer must fill in ----------
 
         [Required(ErrorMessage = "Please explain what is wrong with this transaction.")]
         [StringLength(1000, ErrorMessage = "Please keep your comments under 1,000 characters.")]
         [Display(Name = "Comments")]
         public string? CustomerComments { get; set; }
 
-        // decimal? (nullable) lets us tell the difference between "left blank" and "typed 0".
-        // $0.00 is allowed because some disputes ask for a transaction to be removed entirely.
         [Required(ErrorMessage = "Please enter the correct amount of this transaction.")]
         [Range(typeof(decimal), "0", "1000000",
             ErrorMessage = "The correct amount must be between $0.00 and $1,000,000.00.")]
         [Display(Name = "Correct Amount")]
         public decimal? CorrectAmount { get; set; }
 
-        // bool? (nullable) so that "no answer chosen yet" can be caught as an error.
         [Required(ErrorMessage = "Please choose whether you want this transaction deleted.")]
         [Display(Name = "Request deletion of this transaction?")]
         public bool? DeleteRequested { get; set; }
+
+        // ---------- Optional AI drafting explanation ----------
+        // Gemini uses this to help draft CustomerComments.
+        // This is NOT saved as part of the dispute.
+        [StringLength(1000, ErrorMessage = "Please keep your explanation under 1,000 characters.")]
+        [Display(Name = "What would you like help explaining?")]
+        public string? AIExplanation { get; set; }
     }
 }

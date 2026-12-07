@@ -1,4 +1,4 @@
-@* The dispute form. The model is a ViewModel: a class built just for this page. *@
+
 @model LonghornBank.Models.CreateDisputeViewModel
 
 @{
@@ -12,7 +12,7 @@
     An admin will review your dispute and you will be able to see the decision on the transaction page.
 </p>
 
-@* READ-ONLY summary: the customer cannot change any of this *@
+@* Read-only transaction summary *@
 <table class="table table-bordered">
     <tr>
         <th>Transaction Number</th>
@@ -40,63 +40,152 @@
     </tr>
 </table>
 
-@*
-    The form posts to CustomerDisputes/Create. The form tag helper adds a hidden security token
-    automatically (the controller checks it with [ValidateAntiForgeryToken]).
-*@
+@* Main dispute submission form *@
 <form asp-controller="CustomerDisputes" asp-action="Create" method="post">
 
-    @* Shows errors that are not tied to one field *@
     <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 
-    @* Remembers which transaction this is when the form is submitted *@
     <input type="hidden" asp-for="TransactionID" />
 
-    @* FIELD 1: the amount the customer believes is correct *@
+    @* FIELD 1: Correct amount *@
     <div class="mb-3">
         <label asp-for="CorrectAmount" class="form-label"></label>
-        <input asp-for="CorrectAmount" type="number" step="0.01" min="0" class="form-control" />
-        <div class="form-text">Enter the amount as a positive number. Use 0.00 if this transaction should not exist.</div>
+        <input asp-for="CorrectAmount" type="number" step="0.01" min="0"
+               class="form-control" />
+        <div class="form-text">
+            Enter the correct amount. Use 0.00 if this transaction should not exist.
+        </div>
         <span asp-validation-for="CorrectAmount" class="text-danger"></span>
     </div>
 
-    @* FIELD 2: delete request. Two radio buttons, and neither starts selected, so the customer must choose. *@
+    @* FIELD 2: Delete request *@
     <div class="mb-3">
         <label asp-for="DeleteRequested" class="form-label"></label>
         <div>
             <div class="form-check form-check-inline">
-                <input class="form-check-input" type="radio" asp-for="DeleteRequested" value="true" id="deleteYes" />
+                <input class="form-check-input" type="radio"
+                       asp-for="DeleteRequested" value="true" id="deleteYes" />
                 <label class="form-check-label" for="deleteYes">Yes</label>
             </div>
             <div class="form-check form-check-inline">
-                <input class="form-check-input" type="radio" asp-for="DeleteRequested" value="false" id="deleteNo" />
+                <input class="form-check-input" type="radio"
+                       asp-for="DeleteRequested" value="false" id="deleteNo" />
                 <label class="form-check-label" for="deleteNo">No</label>
             </div>
         </div>
         <span asp-validation-for="DeleteRequested" class="text-danger"></span>
     </div>
 
-    @* FIELD 3: the customer's explanation *@
+    <hr />
+
+    @* OPTIONAL AI WRITING ASSISTANT *@
+    <h4>AI Dispute-Writing Assistant (Optional)</h4>
+
+    <p class="text-muted">
+        Describe the issue in your own words, and Gemini can help draft your dispute comments.
+        Review and edit the draft before submitting.
+    </p>
+
     <div class="mb-3">
+        <label asp-for="AIExplanation" class="form-label"></label>
+        <textarea asp-for="AIExplanation" id="aiExplanation"
+                  rows="3" maxlength="1000" class="form-control"
+                  placeholder="For example: I was charged twice for the same purchase..."></textarea>
+        <span asp-validation-for="AIExplanation" class="text-danger"></span>
+    </div>
+
+    <button type="button" id="generateDraftButton" class="btn btn-outline-primary">
+        Help Me Write
+    </button>
+
+    <span id="aiLoading" class="ms-2" style="display:none;">
+        Generating draft...
+    </span>
+
+    <div id="aiError" class="text-danger mt-2" role="alert"></div>
+
+    <div id="aiDraftNotice" class="alert alert-info mt-3" style="display:none;">
+        <strong>AI-generated draft:</strong>
+        Review and edit these comments before submitting your dispute.
+    </div>
+
+    @* FIELD 3: Final customer comments, editable by customer *@
+    <div class="mb-3 mt-3">
         <label asp-for="CustomerComments" class="form-label"></label>
-        <textarea asp-for="CustomerComments" rows="5" class="form-control"
+        <textarea asp-for="CustomerComments" rows="5" maxlength="1000"
+                  class="form-control"
                   placeholder="Explain what is incorrect about this transaction..."></textarea>
         <span asp-validation-for="CustomerComments" class="text-danger"></span>
     </div>
 
-    @*
-        PUSH 5 (AI feature) will add the "Help Me Write My Dispute" box right here, above the comments.
-        The AI will only fill in a DRAFT of the comments. The customer must still edit it and click Submit.
-    *@
-
     <button type="submit" class="btn btn-primary">Submit Dispute</button>
 
-    @* Cancel goes back to the transaction without saving anything *@
-    <a asp-controller="Transactions" asp-action="Details" asp-route-id="@Model.TransactionID"
-       class="btn btn-secondary">Cancel</a>
+    <a asp-controller="Transactions" asp-action="Details"
+       asp-route-id="@Model.TransactionID" class="btn btn-secondary">
+        Cancel
+    </a>
 </form>
 
-@* Loads the browser-side validation scripts (the server still re-checks everything) *@
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        document.getElementById("generateDraftButton").addEventListener("click", async function () {
+            const button = this;
+            const explanation = document.getElementById("aiExplanation").value;
+            const transactionId = document.querySelector(
+                'input[name="TransactionID"]').value;
+
+            const loading = document.getElementById("aiLoading");
+            const error = document.getElementById("aiError");
+            const notice = document.getElementById("aiDraftNotice");
+
+            error.textContent = "";
+            notice.style.display = "none";
+
+            if (explanation.trim() === "") {
+                error.textContent = "Please describe the issue first so Gemini can help draft your comments.";
+                return;
+            }
+
+            button.disabled = true;
+            loading.style.display = "inline";
+
+            try {
+                const token = document.querySelector(
+                    'input[name="__RequestVerificationToken"]').value;
+
+                const response = await fetch(
+                    '@Url.Action("GenerateDraft", "CustomerDisputes")',
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/x-www-form-urlencoded"
+                        },
+                        body: new URLSearchParams({
+                            transactionId: transactionId,
+                            aiExplanation: explanation,
+                            __RequestVerificationToken: token
+                        })
+                    });
+
+                const result = await response.json();
+
+                if (!response.ok || !result.success) {
+                    throw new Error(result.message || "Unable to generate a draft.");
+                }
+
+                document.getElementById("CustomerComments").value = result.draft;
+                notice.style.display = "block";
+            }
+            catch (err) {
+                error.textContent = err.message ||
+                    "The AI writing assistant is unavailable. Please write your comments manually.";
+            }
+            finally {
+                button.disabled = false;
+                loading.style.display = "none";
+            }
+        });
+    </script>
 }
