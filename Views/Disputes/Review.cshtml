@@ -1,0 +1,118 @@
+@model LonghornBank.Models.Dispute
+
+@{
+    ViewData["Title"] = "Review Dispute";
+    bool showAll = ViewBag.ShowAll == true;
+    var transaction = Model.Transaction;
+}
+
+<h1>Review Dispute #@Model.DisputeID</h1>
+
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+
+<div class="row">
+    <section class="col-lg-7">
+        <h2 class="h4">Dispute details</h2>
+        <dl class="row">
+            <dt class="col-sm-5">Customer</dt>
+            <dd class="col-sm-7">@Model.SubmittedBy.FirstName @Model.SubmittedBy.LastName</dd>
+            <dt class="col-sm-5">Customer number</dt>
+            <dd class="col-sm-7 text-break">@Model.SubmittedByUserID</dd>
+            <dt class="col-sm-5">Transaction</dt>
+            <dd class="col-sm-7">#@Model.TransactionID · @transaction.TransactionType · @transaction.TransactionDate.ToShortDateString()</dd>
+            <dt class="col-sm-5">Description</dt>
+            <dd class="col-sm-7">@transaction.Description</dd>
+            <dt class="col-sm-5">Current transaction amount</dt>
+            <dd class="col-sm-7">@transaction.Amount.ToString("C")</dd>
+            <dt class="col-sm-5">Customer's requested amount</dt>
+            <dd class="col-sm-7">@Model.CorrectAmount.ToString("C")</dd>
+            <dt class="col-sm-5">Deletion requested</dt>
+            <dd class="col-sm-7">@(Model.DeleteRequested == true ? "Yes" : "No")</dd>
+            <dt class="col-sm-5">Customer comments</dt>
+            <dd class="col-sm-7 text-break" style="white-space: pre-wrap;">@Model.CustomerComments</dd>
+            <dt class="col-sm-5">Status</dt>
+            <dd class="col-sm-7">@Model.DisputeStatus</dd>
+        </dl>
+    </section>
+
+    <section class="col-lg-5">
+        <h2 class="h4">Admin decision</h2>
+        @if (Model.DisputeStatus == LonghornBank.Models.DisputeStatus.Submitted)
+        {
+            <form asp-action="Resolve" method="post">
+                <input type="hidden" name="showAll" value="@(showAll ? "true" : "false")" />
+
+                <input type="hidden"
+                       name="id"
+                       value="@Model.DisputeID" />
+
+                <label class="form-label"
+                       for="adminComments-@Model.DisputeID">
+                    Admin comments
+                </label>
+
+                <textarea class="form-control mb-2"
+                          id="adminComments-@Model.DisputeID"
+                          name="adminComments"
+                          rows="2"
+                          placeholder="Optional explanation"></textarea>
+
+                <label class="form-label"
+                       for="adjustedAmount-@Model.DisputeID">
+                    Adjusted amount
+                </label>
+
+                <input class="form-control mb-2"
+                       id="adjustedAmount-@Model.DisputeID"
+                       name="adjustedAmount"
+                       type="number"
+                       min="0.01"
+                       step="0.01"
+                       placeholder="0.00" />
+
+                <button class="btn btn-success btn-sm mb-1"
+                        type="submit"
+                        name="decision"
+                        value="Accepted">
+                    Accept
+                </button>
+
+                <button class="btn btn-danger btn-sm mb-1"
+                        type="submit"
+                        name="decision"
+                        value="Rejected">
+                    Reject
+                </button>
+
+                <button class="btn btn-warning btn-sm mb-1"
+                        type="submit"
+                        name="decision"
+                        value="Adjusted">
+                    Adjust
+                </button>
+            </form>
+        }
+        else
+        {
+            <dl>
+                <dt>Resolved by</dt>
+                <dd>@(Model.ResolvedBy?.Email ?? "Unavailable")</dd>
+                @if (Model.AdjustedAmount is decimal adjustedAmount)
+                {
+                    <dt>Adjusted amount</dt>
+                    <dd>@adjustedAmount.ToString("C")</dd>
+                }
+                @if (!string.IsNullOrWhiteSpace(Model.AdminComments))
+                {
+                    <dt>Admin comments</dt>
+                    <dd class="text-break" style="white-space: pre-wrap;">@Model.AdminComments</dd>
+                }
+            </dl>
+        }
+    </section>
+</div>
+
+<a asp-action="Index" asp-route-showAll="@showAll" class="btn btn-secondary mt-3">Back to disputes</a>

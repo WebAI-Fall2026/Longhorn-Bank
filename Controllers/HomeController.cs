@@ -1,4 +1,4 @@
-﻿
+
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 
@@ -32,6 +32,12 @@ namespace LonghornBank.Controllers
             }
 
             // Display the home page
+            return View();
+        }
+        [AllowAnonymous]
+        [HttpGet]
+        public IActionResult Privacy()
+        {
             return View();
         }
     }

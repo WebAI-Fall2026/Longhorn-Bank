@@ -33,17 +33,7 @@ namespace LonghornBank.Controllers
         [HttpGet]
         public async Task<IActionResult> Index(bool showAll = false)
         {
-            List<Dispute> disputes = await _context.Disputes
-                .Include(d => d.SubmittedBy)
-                .Include(d => d.ResolvedBy)
-                .Include(d => d.Transaction)
-                    .ThenInclude(t => t.Account)
-                .Include(d => d.Transaction)
-                    .ThenInclude(t => t.StockPurchase)
-                .Include(d => d.Transaction)
-                    .ThenInclude(t => t.SaleAllocations)
-                // By default only disputes still waiting for a decision are shown.
-                // ?showAll=true shows every dispute ever made.
+            List<Dispute> disputes = await DisputesForDisplay()
                 .Where(d => showAll || d.DisputeStatus == DisputeStatus.Submitted)
                 .OrderBy(d => d.DisputeStatus)
                 .ThenBy(d => d.DisputeID)
@@ -54,6 +44,31 @@ namespace LonghornBank.Controllers
             return View(disputes);
         }
 
+        [HttpGet]
+        public async Task<IActionResult> Review(int id, bool showAll = false)
+        {
+            Dispute? dispute = await DisputesForDisplay()
+                .FirstOrDefaultAsync(d => d.DisputeID == id);
+
+            if (dispute == null)
+            {
+                return NotFound();
+            }
+
+            ViewBag.ShowAll = showAll;
+            return View(dispute);
+        }
+
+        private IQueryable<Dispute> DisputesForDisplay()
+        {
+            return _context.Disputes
+                .AsNoTracking()
+                .Include(d => d.SubmittedBy)
+                .Include(d => d.ResolvedBy)
+                .Include(d => d.Transaction)
+                    .ThenInclude(t => t.Account);
+        }
+
         // Save an admin's decision on a submitted dispute.
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -61,7 +76,8 @@ namespace LonghornBank.Controllers
             int id,
             DisputeStatus decision,
             string? adminComments,
-            decimal? adjustedAmount)
+            decimal? adjustedAmount,
+            bool showAll = false)
         {
             // Only Accept, Reject, and Adjust are valid decisions.
             if (decision != DisputeStatus.Accepted &&
@@ -69,7 +85,7 @@ namespace LonghornBank.Controllers
                 decision != DisputeStatus.Adjusted)
             {
                 TempData["Error"] = "Please choose Accept, Reject, or Adjust.";
-                return RedirectToAction(nameof(Index));
+                return RedirectToAction(nameof(Review), new { id, showAll });
             }
 
             // Save the dispute decision and any balance changes together.
@@ -93,14 +109,14 @@ namespace LonghornBank.Controllers
             if (dispute == null)
             {
                 TempData["Error"] = "That dispute could not be found.";
-                return RedirectToAction(nameof(Index));
+                return RedirectToAction(nameof(Index), new { showAll });
             }
 
             // A decision can only be saved while the dispute is still submitted.
             if (dispute.DisputeStatus != DisputeStatus.Submitted)
             {
                 TempData["Error"] = "This dispute has already been resolved.";
-                return RedirectToAction(nameof(Index));
+                return RedirectToAction(nameof(Review), new { id, showAll });
             }
 
             Transaction transaction = dispute.Transaction;
@@ -112,7 +128,7 @@ namespace LonghornBank.Controllers
             if (changesTransaction && transaction.Status == TransactionStatus.Reversed)
             {
                 TempData["Error"] = "That transaction has already been reversed.";
-                return RedirectToAction(nameof(Index));
+                return RedirectToAction(nameof(Review), new { id, showAll });
             }
 
             // STOCK SAFETY RULES for an accepted removal.
@@ -130,7 +146,7 @@ namespace LonghornBank.Controllers
                     TempData["Error"] =
                         "This transaction records the cash from a stock sale, so it cannot be reversed here " +
                         "(the shares would stay sold). No changes were made. You can reject this dispute.";
-                    return RedirectToAction(nameof(Index));
+                    return RedirectToAction(nameof(Review), new { id, showAll });
                 }
 
                 // Some shares from this purchase were already sold (their sale history is first-in, first-out).
@@ -142,7 +158,7 @@ namespace LonghornBank.Controllers
                         "Some shares from this stock purchase were already sold, so it cannot be reversed. " +
                         "The project rules do not say how to undo an earlier sale, so nothing was changed. " +
                         "You can reject this dispute.";
-                    return RedirectToAction(nameof(Index));
+                    return RedirectToAction(nameof(Review), new { id, showAll });
                 }
             }
 
@@ -156,7 +172,7 @@ namespace LonghornBank.Controllers
                     "This transaction is part of a stock purchase or sale, so its amount cannot be changed here " +
                     "(the shares would not change). No changes were made. You can reject this dispute, " +
                     "or the customer can ask for the purchase to be removed instead.";
-                return RedirectToAction(nameof(Index));
+                return RedirectToAction(nameof(Review), new { id, showAll });
             }
 
             // An accepted removal reverses the original amount.
@@ -173,7 +189,7 @@ namespace LonghornBank.Controllers
             {
                 TempData["Error"] =
                     "Enter a valid corrected amount above $0 with up to two decimal places.";
-                return RedirectToAction(nameof(Index));
+                return RedirectToAction(nameof(Review), new { id, showAll });
             }
 
             // Transfers have two transaction records. Find the other
@@ -186,7 +202,7 @@ namespace LonghornBank.Controllers
                 {
                     TempData["Error"] =
                         "This transfer does not have a pairing ID. No changes were made.";
-                    return RedirectToAction(nameof(Index));
+                    return RedirectToAction(nameof(Review), new { id, showAll });
                 }
 
                 pairedTransfer = await _context.Transactions
@@ -201,7 +217,7 @@ namespace LonghornBank.Controllers
                 {
                     TempData["Error"] =
                         "The matching active transfer could not be found. No changes were made.";
-                    return RedirectToAction(nameof(Index));
+                    return RedirectToAction(nameof(Review), new { id, showAll });
                 }
             }
 
@@ -251,7 +267,7 @@ namespace LonghornBank.Controllers
                 TempData["Error"] =
                     "This dispute could not be resolved. Please review it and try again.";
 
-                return RedirectToAction(nameof(Index));
+                return RedirectToAction(nameof(Review), new { id, showAll });
             }
 
             // When a stock purchase was reversed, tell the admin and the customer exactly what happened.
@@ -323,7 +339,7 @@ namespace LonghornBank.Controllers
                 $"Dispute #{dispute.DisputeID} was {statusText.ToLowerInvariant()}." +
                 (purchaseNote == "" ? "" : " " + purchaseNote);
 
-            return RedirectToAction(nameof(Index));
+            return RedirectToAction(nameof(Index), new { showAll });
         }
 
         // A reversal keeps the original record and removes its balance effect.

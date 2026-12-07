@@ -59,7 +59,7 @@ else
                     <th>Resolved By</th>
                     <th>Admin Comments</th>
                     <th>Adjusted Amount</th>
-                    <th>Resolve</th>
+                    <th>Actions</th>
                 </tr>
             </thead>
 
@@ -100,7 +100,7 @@ else
                             <small>
                                 @dispute.SubmittedBy?.Email
                                 <br />
-                                Account number: @dispute.Transaction?.Account?.AccountNumber
+                                Customer number: @dispute.SubmittedByUserID
                             </small>
                         </td>
 
@@ -131,67 +131,13 @@ else
                             }
                         </td>
 
-                        <td style="min-width: 260px;">
-                            @if (dispute.DisputeStatus ==
-                                LonghornBank.Models.DisputeStatus.Submitted)
-                            {
-                                <form asp-action="Resolve" method="post">
-                                    @Html.AntiForgeryToken()
-
-                                    <input type="hidden"
-                                           name="id"
-                                           value="@dispute.DisputeID" />
-
-                                    <label class="form-label"
-                                           for="adminComments-@dispute.DisputeID">
-                                        Admin comments
-                                    </label>
-
-                                    <textarea class="form-control mb-2"
-                                              id="adminComments-@dispute.DisputeID"
-                                              name="adminComments"
-                                              rows="2"
-                                              placeholder="Optional explanation"></textarea>
-
-                                    <label class="form-label"
-                                           for="adjustedAmount-@dispute.DisputeID">
-                                        Adjusted amount
-                                    </label>
-
-                                    <input class="form-control mb-2"
-                                           id="adjustedAmount-@dispute.DisputeID"
-                                           name="adjustedAmount"
-                                           type="number"
-                                           min="0.01"
-                                           step="0.01"
-                                           placeholder="0.00" />
-
-                                    <button class="btn btn-success btn-sm mb-1"
-                                            type="submit"
-                                            name="decision"
-                                            value="Accepted">
-                                        Accept
-                                    </button>
-
-                                    <button class="btn btn-danger btn-sm mb-1"
-                                            type="submit"
-                                            name="decision"
-                                            value="Rejected">
-                                        Reject
-                                    </button>
-
-                                    <button class="btn btn-warning btn-sm mb-1"
-                                            type="submit"
-                                            name="decision"
-                                            value="Adjusted">
-                                        Adjust
-                                    </button>
-                                </form>
-                            }
-                            else
-                            {
-                                <span>Resolved</span>
-                            }
+                        <td>
+                            <a asp-action="Review"
+                               asp-route-id="@dispute.DisputeID"
+                               asp-route-showAll="@showAll"
+                               class="btn btn-outline-primary btn-sm">
+                                @(dispute.DisputeStatus == LonghornBank.Models.DisputeStatus.Submitted ? "Review" : "View details")
+                            </a>
                         </td>
                     </tr>
                 }
