@@ -25,12 +25,18 @@ namespace LonghornBank.Controllers
         private readonly AppDbContext _context;
         private readonly UserManager<AppUser> _userManager;
         private readonly IStockPriceService _prices;
-
-        public SellController(AppDbContext context, UserManager<AppUser> userManager, IStockPriceService prices)
+        // Sends notifications when a stock sale is declined.
+        private readonly IBankEmailSender _email;
+        public SellController(
+                AppDbContext context,
+                UserManager<AppUser> userManager,
+                IStockPriceService prices,
+                IBankEmailSender email)
         {
             _context = context;
             _userManager = userManager;
             _prices = prices;
+            _email = email;
         }
 
         // A purchase and how many of its shares are still owned
@@ -256,10 +262,18 @@ namespace LonghornBank.Controllers
             }
 
             // Check every rule and work out the numbers
-            string? error = BuildPlan(customer, model, price, out SellPlan? plan);
+            string? error = BuildPlan(customer, model, price, out SellPlan? plan, out bool insufficientFunds);
 
             if (error != null || plan == null)
             {
+                // Email the customer only when the sale fee could not be covered.
+                if (insufficientFunds)
+            {
+                 await _email.SendAsync(
+                customer.Email,
+                "Stock sale declined",
+                "Your available cash and sale proceeds could not cover the sale fee.");
+        }
                 ModelState.AddModelError("", error ?? "This sale cannot be completed.");
                 return View("Order", model);
             }
@@ -317,11 +331,19 @@ namespace LonghornBank.Controllers
             try
             {
                 // Check all the rules AGAIN inside the transaction, with the latest data
-                string? error = BuildPlan(customer, model, price, out SellPlan? plan);
+                string? error = BuildPlan(customer, model, price, out SellPlan? plan, out bool insufficientFunds);
 
                 if (error != null || plan == null)
                 {
                     dbTransaction.Rollback();
+                    // Email the customer only when the sale fee could not be covered.
+                    if (insufficientFunds)
+                    {
+                        await _email.SendAsync(
+                             customer.Email,
+                             "Stock sale declined",
+                            "Your available cash and sale proceeds could not cover the sale fee.");
+                    }
                     ModelState.AddModelError("", error ?? "This sale cannot be completed.");
                     return View("Order", model);
                 }
@@ -481,9 +503,12 @@ namespace LonghornBank.Controllers
 
         // Checks every rule for a sale and works out the numbers.
         // Returns null if the sale is allowed; otherwise returns the reason it is not.
-        private string? BuildPlan(AppUser customer, SellStockViewModel model, decimal price, out SellPlan? plan)
+        private string? BuildPlan(AppUser customer, SellStockViewModel model, decimal price, out SellPlan? plan, out bool insufficientFunds)
         {
             plan = null;
+
+        // Most validation errors are unrelated to the customer's available funds.
+        insufficientFunds = false;
 
             Account? investment = GetInvestmentAccount(customer.Id);
             string? blockReason = GetSellBlockReason(customer, investment);
@@ -541,6 +566,7 @@ namespace LonghornBank.Controllers
             // The sale may go through if the cash already in the account plus the proceeds covers the fee
             if (investment.Balance + proceeds - fee < 0)
             {
+                insufficientFunds = true;
                 return "Insufficient funds. The " + fee.ToString("C2") + " sale fee cannot be covered by your cash value (" +
                     investment.Balance.ToString("C2") + ") plus these proceeds (" + proceeds.ToString("C2") + "). Nothing was changed.";
             }

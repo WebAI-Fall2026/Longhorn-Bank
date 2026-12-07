@@ -3,10 +3,8 @@ using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 
-
 using LonghornBank.DAL;
 using LonghornBank.Models;
-using LonghornBank.Utilities;
 using LonghornBank.Services;
 
 // Create the web application builder
@@ -16,11 +14,7 @@ var builder = WebApplication.CreateBuilder(args);
 // PART 1: CONFIGURE MVC
 // ==========================================
 
-builder.Services.AddControllersWithViews(options =>
-{
-    // Runs before every action: stops disabled customers from changing their accounts
-    options.Filters.Add<DisabledCustomerFilter>();
-});
+builder.Services.AddControllersWithViews();
 builder.Services.AddRazorPages();
 
 // ==========================================
@@ -79,18 +73,16 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.AccessDeniedPath =
         "/Identity/Account/AccessDenied";
 });
+// Register the email service used by the controllers.
+builder.Services.AddScoped<IBankEmailSender, SmtpBankEmailSender>();
 
-// ==========================================
-// STOCK PRICES (live web service)
-// ==========================================
-
-// Live stock prices come from Yahoo Finance. AddMemoryCache lets the price service
-// reuse a price for 60 seconds, and AddHttpClient lets it make web requests.
+// Register the live stock-price and Gemini services.
 builder.Services.AddMemoryCache();
 builder.Services.AddHttpClient();
 builder.Services.AddScoped<IStockPriceService, StockPriceService>();
+builder.Services.AddScoped<IGeminiService, GeminiService>();
 
-// Build the application
+// Build the application.
 var app = builder.Build();
 
 // ==========================================
@@ -113,9 +105,6 @@ app.UseRouting();
 
 // Identify the logged-in user
 app.UseAuthentication();
-
-// Signs out terminated employees/admins and shows them an explanation page
-app.UseMiddleware<AccountStatusMiddleware>();
 
 // Check user permissions
 app.UseAuthorization();

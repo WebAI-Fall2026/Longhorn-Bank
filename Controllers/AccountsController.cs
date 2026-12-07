@@ -7,6 +7,7 @@ using System.Data;
 
 using LonghornBank.DAL;
 using LonghornBank.Models;
+using LonghornBank.Services;
 
 namespace LonghornBank.Controllers
 {
@@ -22,12 +23,16 @@ namespace LonghornBank.Controllers
         private readonly UserManager<AppUser> _userManager;
 
         // Constructor: dependency injection
+        // The service this controller uses to send account emails.
+        private readonly IBankEmailSender _email;
         public AccountsController(
             AppDbContext context,
-            UserManager<AppUser> userManager)
+            UserManager<AppUser> userManager,
+            IBankEmailSender email)
         {
             _context = context;
             _userManager = userManager;
+            _email = email;
         }
 
         // ==========================================
@@ -312,8 +317,8 @@ namespace LonghornBank.Controllers
                     return View(model);
                 }
 
-                // Maximum IRA contribution is $5,000
-                if (initialDeposit >= 5000)
+                // Exactly $5,000 is the maximum contribution to an IRA, with usual deposit approval.
+                if (initialDeposit > 5000)
                 {
                     ModelState.AddModelError(
                         "InitialDeposit",
@@ -487,6 +492,15 @@ namespace LonghornBank.Controllers
 
                 dbTransaction.Commit();
 
+                // Send the confirmation after the account has been saved.
+                // Use only the last four digits of the account number in the email.
+                string accountEnding = newAccount.AccountNumber.ToString()[^4..];
+
+                string accountMessage = accountType == AccountType.Investment
+                    ? $"Your application for an investment account ending in {accountEnding} is awaiting approval."
+                    : $"Your new Longhorn Bank account ending in {accountEnding} has been created.";
+
+                await _email.SendAsync(customer.Email, "New account", accountMessage);
                 // ==========================================
                 // DISPLAY A CONFIRMATION MESSAGE
                 // ==========================================

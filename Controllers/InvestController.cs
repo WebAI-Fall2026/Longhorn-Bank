@@ -27,12 +27,18 @@ namespace LonghornBank.Controllers
         private readonly AppDbContext _context;
         private readonly UserManager<AppUser> _userManager;
         private readonly IStockPriceService _prices;
-
-        public InvestController(AppDbContext context, UserManager<AppUser> userManager, IStockPriceService prices)
+        // Sends notifications about declined stock purchases.
+        private readonly IBankEmailSender _email;
+        public InvestController(
+                AppDbContext context,
+                UserManager<AppUser> userManager,
+                IStockPriceService prices,
+                IBankEmailSender email)
         {
             _context = context;
             _userManager = userManager;
             _prices = prices;
+            _email = email;
         }
 
         // ==========================================
@@ -216,7 +222,15 @@ namespace LonghornBank.Controllers
 
             if (total > chosenAccount.Balance)
             {
-                ModelState.AddModelError("", InsufficientFundsMessage(total, chosenAccount.Balance));
+                ModelState.AddModelError("",
+                InsufficientFundsMessage(total, chosenAccount.Balance));
+
+                // Tell the customer why the purchase was declined.
+                await _email.SendAsync(
+                    customer.Email,
+                    "Stock purchase declined",
+                    "Your available balance could not cover the stock purchase and fee.");
+
                 return View(model);
             }
 
@@ -228,12 +242,27 @@ namespace LonghornBank.Controllers
                 // Load the account again INSIDE the transaction so the balance is the latest one
                 Account payingAccount = _context.Accounts.First(a => a.AccountID == chosenAccount.AccountID);
 
-                if (payingAccount.IsActive == false || total > payingAccount.Balance)
-                {
-                    dbTransaction.Rollback();
-                    ModelState.AddModelError("", InsufficientFundsMessage(total, payingAccount.Balance));
-                    return View(model);
-                }
+                // An inactive account cannot fund a stock purchase.
+if (!payingAccount.IsActive)
+{
+    return Forbid();
+}
+
+// Check the latest balance before recording the purchase.
+if (total > payingAccount.Balance)
+{
+    dbTransaction.Rollback();
+
+    ModelState.AddModelError("",
+        InsufficientFundsMessage(total, payingAccount.Balance));
+
+    await _email.SendAsync(
+        customer.Email,
+        "Stock purchase declined",
+        "Your available balance could not cover the stock purchase and fee.");
+
+    return View(model);
+}
 
                 DateTime date = model.TransactionDate!.Value.Date;
 

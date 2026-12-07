@@ -19,7 +19,10 @@ namespace LonghornBank.Models
     {
         Pending,
         Approved,
-        Rejected
+        Rejected,
+
+        // The transaction was undone, but its original record is kept.
+        Reversed
     }
 
     public class Transaction
