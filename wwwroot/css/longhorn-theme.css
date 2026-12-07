@@ -114,3 +114,32 @@ h2, h3, h4, h5 {
 footer.footer {
     border-top: 3px solid var(--lh-orange) !important;
 }
+
+/* ---------- Sign-in page (the built-in Identity "Log in" page) ---------- */
+/* Keep the page simple by hiding options this project does not use. Each rule only matches the
+   exact piece of the Identity page named in its comment, so nothing else is affected. */
+
+/* "Forgot your password?" (the Q&A says forgotten passwords are not needed) */
+p:has(> #forgot-password) {
+    display: none;
+}
+
+/* "Resend email confirmation" (email confirmation is not used) */
+p:has(> #resend-confirmation) {
+    display: none;
+}
+
+/* "Use another service to log in" (no outside login services are used) */
+section:has(> h3) {
+    display: none;
+}
+
+/* "Remember me?" checkbox (a basic login is enough, per the Q&A) */
+div:has(> label > #Input_RememberMe) {
+    display: none;
+}
+
+/* Make the Log in button a sensible width instead of the full width of the page */
+#login-submit {
+    max-width: 320px;
+}
