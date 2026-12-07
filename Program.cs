@@ -89,6 +89,7 @@ builder.Services.ConfigureApplicationCookie(options =>
 builder.Services.AddMemoryCache();
 builder.Services.AddHttpClient();
 builder.Services.AddScoped<IStockPriceService, StockPriceService>();
+builder.Services.AddScoped<IGeminiService, GeminiService>();
 
 // Build the application
 var app = builder.Build();
