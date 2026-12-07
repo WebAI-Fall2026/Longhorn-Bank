@@ -7,6 +7,7 @@ using System.Data;
 
 using LonghornBank.DAL;
 using LonghornBank.Models;
+using LonghornBank.Services;
 
 namespace LonghornBank.Controllers
 {
@@ -20,13 +21,17 @@ namespace LonghornBank.Controllers
         // Used to identify the logged-in user
         private readonly UserManager<AppUser> _userManager;
 
+        // Sends email notifications about customer transactions.
+        private readonly IBankEmailSender _email;
         // Constructor: dependency injection
         public TransactionsController(
             AppDbContext context,
-            UserManager<AppUser> userManager)
+            UserManager<AppUser> userManager,
+            IBankEmailSender email)
         {
-            _context = context;
+             _context = context;
             _userManager = userManager;
+            _email = email;
         }
 
         // ==========================================
@@ -760,13 +765,23 @@ public IActionResult Details(int? id)
 
                 // Prevent withdrawals that exceed the balance
                 if (totalWithdrawal > account.Balance)
-                {
-                    ModelState.AddModelError("Amount",
-                        "Insufficient funds. Your available balance is "
-                        + account.Balance.ToString("C2") + ".");
+            {
+                ModelState.AddModelError("Amount",
+                "Insufficient funds. Your available balance is "
+                + account.Balance.ToString("C2") + ".");
 
-                    return View(model);
-                }
+                // End the database transaction before sending the email.
+                dbTransaction.Rollback();
+
+                // Explain why the withdrawal was declined.
+                await _email.SendAsync(
+                    customer.Email,
+                    "Withdrawal declined",
+                    "Your withdrawal was declined because your available balance "
+                    + "could not cover the amount and any applicable fee.");
+
+                return View(model);
+            }
 
                 // ======================================
                 // CREATE THE WITHDRAWAL TRANSACTION
@@ -1040,7 +1055,7 @@ public IActionResult Details(int? id)
                     // is qualified
                     bool qualified =
                         customer.Birthday.Value.AddYears(65)
-                            < DateTime.Today;
+                            <= DateTime.Today;
 
                     // Unqualified distributions have a $30 fee
                     if (qualified == false)
@@ -1153,15 +1168,23 @@ public IActionResult Details(int? id)
                 // The originating account must have enough
                 // money to cover the transfer and fee
                 if (totalDeduction > fromAccount.Balance)
-                {
-                    ModelState.AddModelError("Amount",
-                        "Insufficient funds. Your available " +
-                        "balance is "
-                        + fromAccount.Balance.ToString("C2")
-                        + ".");
+            {
+                ModelState.AddModelError("Amount",
+                "Insufficient funds. Your available balance is "
+                + fromAccount.Balance.ToString("C2") + ".");
 
-                    return View("Transfer", model);
-                }
+                // End the database transaction before sending the notification.
+                dbTransaction.Rollback();
+
+                // Explain why the transfer was declined.
+                await _email.SendAsync(
+                    customer.Email,
+                    "Transfer declined",
+                    "Your transfer was declined because your available balance "
+                    + "could not cover the amount and any applicable fee.");
+
+                return View("Transfer", model);
+            }
 
                 // ======================================
                 // DISPLAY THE CONFIRMATION PAGE
@@ -1362,13 +1385,14 @@ public IActionResult Details(int? id)
         [HttpPost]
         [ValidateAntiForgeryToken]
         [Authorize(Roles = "Admin")]
-        public IActionResult ApproveDeposit(int id)
+        public async Task<IActionResult> ApproveDeposit(int id)
         {
             using var dbTransaction = _context.Database
                 .BeginTransaction(IsolationLevel.Serializable);
 
             Transaction? transaction = _context.Transactions
                 .Include(t => t.Account)
+                .ThenInclude(a => a.User)
                 .FirstOrDefault(t => t.TransactionID == id);
 
             if (transaction == null)
@@ -1393,7 +1417,11 @@ public IActionResult Details(int? id)
 
                 _context.SaveChanges();
                 dbTransaction.Commit();
-
+            // Notify the customer after the approval has been saved.
+            await _email.SendAsync(
+                transaction.Account.User.Email,
+                "Deposit approved",
+                $"Your deposit #{transaction.TransactionID} for {transaction.Amount:C2} was approved.");
                 TempData["SuccessMessage"] =
                     "Deposit #" + transaction.TransactionID
                     + " was approved successfully.";
@@ -1415,9 +1443,11 @@ public IActionResult Details(int? id)
         [HttpPost]
         [ValidateAntiForgeryToken]
         [Authorize(Roles = "Admin")]
-        public IActionResult RejectDeposit(int id)
+        public async Task<IActionResult> RejectDeposit(int id)
         {
             Transaction? transaction = _context.Transactions
+                .Include(t => t.Account)
+                .ThenInclude(a => a.User)
                 .FirstOrDefault(t => t.TransactionID == id);
 
             if (transaction == null)
@@ -1437,7 +1467,11 @@ public IActionResult Details(int? id)
 
             transaction.Status = TransactionStatus.Rejected;
             _context.SaveChanges();
-
+            // Notify the customer after the rejection has been saved.
+            await _email.SendAsync(
+                transaction.Account.User.Email,
+                "Deposit rejected",
+                $"Your deposit #{transaction.TransactionID} for {transaction.Amount:C2} was rejected.");
             TempData["SuccessMessage"] =
                 "Deposit #" + transaction.TransactionID
                 + " was rejected.";

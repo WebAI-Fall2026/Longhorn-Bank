@@ -1,3 +1,4 @@
+using System.Data;
 
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -6,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 using LonghornBank.DAL;
 using LonghornBank.Models;
+using LonghornBank.Services;
 
 namespace LonghornBank.Controllers
 {
@@ -13,17 +15,20 @@ namespace LonghornBank.Controllers
     public class DisputesController : Controller
     {
         private readonly AppDbContext _context;
+        private readonly IBankEmailSender _email;
         private readonly UserManager<AppUser> _userManager;
 
         public DisputesController(
             AppDbContext context,
-            UserManager<AppUser> userManager)
+            UserManager<AppUser> userManager,
+            IBankEmailSender email)
         {
             _context = context;
+            _email = email;
             _userManager = userManager;
         }
 
-        // Admin dispute list
+        // Load the admin dispute list with the details used by the view.
         [HttpGet]
         public async Task<IActionResult> Index()
         {
@@ -43,7 +48,7 @@ namespace LonghornBank.Controllers
             return View(disputes);
         }
 
-        // Admin resolves a dispute
+        // Save an admin's decision on a submitted dispute.
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Resolve(
@@ -57,19 +62,18 @@ namespace LonghornBank.Controllers
                 decision != DisputeStatus.Rejected &&
                 decision != DisputeStatus.Adjusted)
             {
-                TempData["Error"] =
-                    "Please choose Accept, Reject, or Adjust.";
-
+                TempData["Error"] = "Please choose Accept, Reject, or Adjust.";
                 return RedirectToAction(nameof(Index));
             }
 
+            // Save the dispute decision and any balance changes together.
+            await using var resolution = await _context.Database
+                .BeginTransactionAsync(IsolationLevel.Serializable);
+
             Dispute? dispute = await _context.Disputes
+                .Include(d => d.SubmittedBy)
                 .Include(d => d.Transaction)
                     .ThenInclude(t => t.Account)
-                .Include(d => d.Transaction)
-                    .ThenInclude(t => t.StockPurchase)
-                .Include(d => d.Transaction)
-                    .ThenInclude(t => t.SaleAllocations)
                 .FirstOrDefaultAsync(d => d.DisputeID == id);
 
             if (dispute == null)
@@ -78,80 +82,52 @@ namespace LonghornBank.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
-            // Do not allow a resolved dispute to be resolved again.
+            // A decision can only be saved while the dispute is still submitted.
             if (dispute.DisputeStatus != DisputeStatus.Submitted)
             {
-                TempData["Error"] =
-                    "This dispute has already been resolved.";
-
+                TempData["Error"] = "This dispute has already been resolved.";
                 return RedirectToAction(nameof(Index));
             }
 
             Transaction transaction = dispute.Transaction;
 
-            // A deletion request needs its own deletion workflow.
-            // Do not delete a transaction or related records here.
-            if (dispute.DeleteRequested == true &&
-                decision == DisputeStatus.Accepted)
-            {
-                TempData["Error"] =
-                    $"Dispute #{dispute.DisputeID} requests deletion. " +
-                    "Deletion is not handled by this form. " +
-                    "Please reject it or use the project's deletion process.";
+            bool changesTransaction = decision != DisputeStatus.Rejected;
+            bool reverseTransaction =
+                decision == DisputeStatus.Accepted && dispute.DeleteRequested == true;
 
+            if (changesTransaction && transaction.Status == TransactionStatus.Reversed)
+            {
+                TempData["Error"] = "That transaction has already been reversed.";
                 return RedirectToAction(nameof(Index));
             }
 
-            // The customer-provided corrected amount must be positive.
-            if (decision == DisputeStatus.Accepted &&
-                dispute.CorrectAmount <= 0)
+            // An accepted removal reverses the original amount.
+            // An amount correction needs a valid dollar amount.
+            decimal? correction = decision == DisputeStatus.Adjusted
+                ? adjustedAmount
+                : dispute.CorrectAmount;
+
+            if (changesTransaction && !reverseTransaction &&
+                (!correction.HasValue ||
+                 correction.Value <= 0 ||
+                 correction.Value != Math.Round(correction.Value, 2) ||
+                 correction.Value > 9999999999999999.99m))
             {
                 TempData["Error"] =
-                    "The customer's corrected amount must be greater than $0.";
-
+                    "Enter a valid corrected amount above $0 with up to two decimal places.";
                 return RedirectToAction(nameof(Index));
             }
 
-            // Adjust requires an amount entered by the Admin.
-            if (decision == DisputeStatus.Adjusted &&
-                (!adjustedAmount.HasValue ||
-                 adjustedAmount.Value <= 0))
-            {
-                TempData["Error"] =
-                    "Enter an adjusted amount greater than $0.";
-
-                return RedirectToAction(nameof(Index));
-            }
-
-            // Avoid changing an investment transaction's amount without
-            // also updating the related investment records.
-            bool hasInvestmentRecords =
-                transaction.StockPurchase != null ||
-                transaction.SaleAllocations.Any();
-
-            if (hasInvestmentRecords &&
-                (decision == DisputeStatus.Accepted ||
-                 decision == DisputeStatus.Adjusted))
-            {
-                TempData["Error"] =
-                    "This transaction is connected to an investment record. " +
-                    "Its amount cannot safely be changed from this screen yet.";
-
-                return RedirectToAction(nameof(Index));
-            }
-
-            // Transfers have two transaction rows. Update both together.
+            // Transfers have two transaction records. Find the other
+            // record before changing either account.
             Transaction? pairedTransfer = null;
 
-            if (transaction.TransactionType ==
-                TransactionType.Transfer)
+            if (changesTransaction && transaction.TransactionType == TransactionType.Transfer)
             {
                 if (!transaction.TransferID.HasValue)
                 {
                     TempData["Error"] =
-                        "This transfer does not have a pairing ID. " +
-                        "No changes were made.";
-
+                        "This transfer does not have a pairing ID. No changes were made.";
                     return RedirectToAction(nameof(Index));
                 }
 
@@ -159,125 +135,134 @@ namespace LonghornBank.Controllers
                     .Include(t => t.Account)
                     .FirstOrDefaultAsync(t =>
                         t.TransferID == transaction.TransferID &&
-                        t.TransactionID != transaction.TransactionID);
+                        t.TransactionType == TransactionType.Transfer &&
+                        t.Account.UserID == transaction.Account.UserID &&
+                        t.AccountID != transaction.AccountID);
 
-                if (pairedTransfer == null)
+                if (pairedTransfer == null || pairedTransfer.Status == TransactionStatus.Reversed)
                 {
                     TempData["Error"] =
-                        "The matching transfer could not be found. " +
-                        "No changes were made.";
-
+                        "The matching active transfer could not be found. No changes were made.";
                     return RedirectToAction(nameof(Index));
                 }
             }
 
-            decimal oldAmount = transaction.Amount;
-            decimal newAmount = oldAmount;
+            string statusText = decision.ToString();
 
-            // ACCEPT: use the customer's corrected amount.
-            if (decision == DisputeStatus.Accepted)
+            // Rejection records the decision below without editing the transaction.
+            if (changesTransaction)
             {
-                newAmount = NormalizeAmount(
-                    transaction.TransactionType,
-                    dispute.CorrectAmount,
-                    oldAmount);
-            }
+                decimal newAmount = reverseTransaction
+                    ? transaction.Amount
+                    : NormalizeAmount(
+                        transaction.TransactionType,
+                        correction!.Value,
+                        transaction.Amount);
 
-            // ADJUST: use the amount entered by the Admin.
-            if (decision == DisputeStatus.Adjusted)
-            {
-                newAmount = NormalizeAmount(
-                    transaction.TransactionType,
-                    adjustedAmount!.Value,
-                    oldAmount);
+                ApplyCorrection(transaction, newAmount, reverseTransaction, statusText);
 
-                dispute.AdjustedAmount =
-                    Math.Abs(adjustedAmount.Value);
-            }
-
-            // Rejected disputes do not change the transaction amount.
-            if (decision == DisputeStatus.Accepted ||
-                decision == DisputeStatus.Adjusted)
-            {
-                // Only approved transactions affect the stored balance.
-                if (transaction.Status ==
-                    TransactionStatus.Approved)
-                {
-                    transaction.Account.Balance +=
-                        GetBalanceImpact(
-                            transaction.TransactionType,
-                            newAmount)
-                        -
-                        GetBalanceImpact(
-                            transaction.TransactionType,
-                            oldAmount);
-                }
-
-                transaction.Amount = newAmount;
-
-                // Keep the paired transfer row balanced.
+                // Both sides use the same amount, with opposite signs.
                 if (pairedTransfer != null)
                 {
-                    decimal pairedOldAmount =
-                        pairedTransfer.Amount;
-
-                    decimal pairedNewAmount = -newAmount;
-
-                    if (pairedTransfer.Status ==
-                        TransactionStatus.Approved)
-                    {
-                        pairedTransfer.Account.Balance +=
-                            GetBalanceImpact(
-                                pairedTransfer.TransactionType,
-                                pairedNewAmount)
-                            -
-                            GetBalanceImpact(
-                                pairedTransfer.TransactionType,
-                                pairedOldAmount);
-                    }
-
-                    pairedTransfer.Amount = pairedNewAmount;
+                    ApplyCorrection(pairedTransfer, -newAmount, reverseTransaction, statusText);
                 }
             }
 
-            // Save the dispute resolution details.
             dispute.DisputeStatus = decision;
 
-            dispute.AdminComments =
-                string.IsNullOrWhiteSpace(adminComments)
-                    ? null
-                    : adminComments.Trim();
-
-            dispute.ResolvedByUserID =
-                _userManager.GetUserId(User);
-
-            // Add the resolution to the transaction description.
-            string statusText = decision.ToString();
-            string prefix = $"Dispute {statusText}: ";
-
-            if (string.IsNullOrWhiteSpace(transaction.Description))
+            if (decision == DisputeStatus.Adjusted)
             {
-                transaction.Description = prefix;
-            }
-            else if (!transaction.Description.StartsWith(
-                         prefix,
-                         StringComparison.OrdinalIgnoreCase))
-            {
-                transaction.Description =
-                    prefix + transaction.Description;
+                dispute.AdjustedAmount = correction;
             }
 
-            await _context.SaveChangesAsync();
+            dispute.AdminComments = string.IsNullOrWhiteSpace(adminComments)
+                ? null
+                : adminComments.Trim();
+
+            dispute.ResolvedByUserID = _userManager.GetUserId(User);
+
+            try
+            {
+                await _context.SaveChangesAsync();
+                await resolution.CommitAsync();
+            }
+            catch (DbUpdateException)
+            {
+                await resolution.RollbackAsync();
+
+                TempData["Error"] =
+                    "This dispute could not be resolved. Please review it and try again.";
+
+                return RedirectToAction(nameof(Index));
+            }
+
+            // Email the customer after the decision and balance changes are saved.
+            string body = $"Your dispute #{dispute.DisputeID} was {statusText.ToLowerInvariant()}.";
+
+            if (dispute.AdminComments != null)
+            {
+                body += "\n\nAdmin comments: " + dispute.AdminComments;
+            }
+
+            await _email.SendAsync(
+                dispute.SubmittedBy?.Email,
+                "Dispute " + statusText.ToLowerInvariant(),
+                body);
 
             TempData["Success"] =
-                $"Dispute #{dispute.DisputeID} was " +
-                $"{statusText.ToLowerInvariant()}.";
+                $"Dispute #{dispute.DisputeID} was {statusText.ToLowerInvariant()}.";
 
             return RedirectToAction(nameof(Index));
         }
 
-        // Preserve the transaction's direction and normalize
-        // non-transfer amounts to a positive magnitude.
+        // A reversal keeps the original record and removes its balance effect.
+        // An amount correction replaces the original balance effect with the new one.
+        private static void ApplyCorrection(
+            Transaction transaction,
+            decimal newAmount,
+            bool reverse,
+            string decision)
+        {
+            if (transaction.Status == TransactionStatus.Approved)
+            {
+                transaction.Account.Balance -= GetBalanceImpact(
+                    transaction.TransactionType, transaction.Amount);
+
+                if (!reverse)
+                {
+                    transaction.Account.Balance += GetBalanceImpact(
+                        transaction.TransactionType, newAmount);
+                }
+            }
+
+            if (reverse)
+            {
+                transaction.Status = TransactionStatus.Reversed;
+            }
+            else
+            {
+                // Correct the cash amount and keep any linked share records.
+                transaction.Amount = newAmount;
+
+                // A pending deposit adjusted by an admin is already reviewed.
+                if (decision == nameof(DisputeStatus.Adjusted) &&
+                    transaction.TransactionType == TransactionType.Deposit &&
+                    transaction.Status == TransactionStatus.Pending)
+                {
+                    transaction.Status = TransactionStatus.Approved;
+                    transaction.Account.Balance += newAmount;
+                }
+            }
+
+            string prefix = $"Dispute {decision}: ";
+
+            if (transaction.Description?.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) != true)
+            {
+                transaction.Description = (prefix + transaction.Description).TrimEnd();
+            }
+        }
+
+        // Preserve the direction of a transfer when its amount changes.
         private static decimal NormalizeAmount(
             TransactionType type,
             decimal submittedAmount,
@@ -287,16 +272,13 @@ namespace LonghornBank.Controllers
 
             if (type == TransactionType.Transfer)
             {
-                return originalAmount < 0
-                    ? -magnitude
-                    : magnitude;
+                return originalAmount < 0 ? -magnitude : magnitude;
             }
 
             return magnitude;
         }
 
-        // Calculate how much a transaction contributes to
-        // the account balance.
+        // Calculate the signed effect of a transaction on the account balance.
         private static decimal GetBalanceImpact(
             TransactionType type,
             decimal amount)
